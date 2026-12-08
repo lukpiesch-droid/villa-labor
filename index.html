@@ -78,6 +78,7 @@
   <div class="modal hide" id="pinsModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">PINs ändern</div><button class="closeX" data-close="pinsModal">×</button></div><div class="modalText">Neue Gast- und/oder Admin-PIN festlegen.</div><label class="formLabel" for="currentAdminPin">Aktuelle Admin-PIN</label><input class="field" id="currentAdminPin" inputmode="numeric" type="password" maxlength="12" placeholder="Aktuelle Admin-PIN"><label class="formLabel" for="newGuestPin">Neue Gast-PIN</label><input class="field" id="newGuestPin" inputmode="numeric" type="password" maxlength="12" placeholder="Leer lassen = unverändert"><label class="formLabel" for="newAdminPin">Neue Admin-PIN</label><input class="field" id="newAdminPin" inputmode="numeric" type="password" maxlength="12" placeholder="Leer lassen = unverändert"><label class="formLabel" for="newAdminPin2">Neue Admin-PIN wiederholen</label><input class="field" id="newAdminPin2" inputmode="numeric" type="password" maxlength="12" placeholder="Nur bei neuer Admin-PIN"><div class="pinNote">Neue Gast-PIN: 8–12 Ziffern · Neue Admin-PIN: 10–12 Ziffern. Nach einer PIN-Änderung werden alle anderen gespeicherten Geräte abgemeldet. Dieses Admin-Gerät bleibt angemeldet.</div><div class="modalActions"><button class="secondaryBtn" data-close="pinsModal">Abbrechen</button><button class="primaryBtn" id="savePinsBtn">Speichern</button></div></div></div>
 
 <div class="login hide" id="fern"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Fernzugriff</h1><p>Zugang zum Broker eintragen (vom Admin). Am einfachsten öffnest du den Einrichtungs-Link, dann ist alles schon ausgefüllt.</p>
+<div class="fernNote" id="fEinrHinweis" style="margin:0 0 8px">Einrichtungs-Link hier einfügen – oder unten von Hand ausfüllen:</div><textarea class="field" id="fEinr" rows="2" placeholder="Einrichtungs-Link einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:13px"></textarea><button class="secondaryBtn" id="fEinfuegen" style="width:100%;margin-bottom:12px">Link aus Zwischenablage einfügen</button>
 <input class="field" id="fHost" placeholder="Broker-Adresse" autocomplete="off" autocapitalize="off">
 <input class="field" id="fUser" placeholder="Broker-Benutzer" autocomplete="username" autocapitalize="off">
 <input class="field" id="fPass" type="password" placeholder="Broker-Passwort" autocomplete="current-password">
@@ -333,10 +334,31 @@ function fernLaden(){
 function fernSpeichern(c){try{localStorage.setItem(FERN_SPEICHER,JSON.stringify(c))}catch(e){}}
 function b64urlZuText(b){const s=atob(b.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0)))}
 function textZuB64url(t){let s='';new TextEncoder().encode(t).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function fernAusText(t){
+  const m=String(t||'').match(/einrichtung=([A-Za-z0-9_-]+)/);if(!m)return null;
+  try{const c=JSON.parse(b64urlZuText(m[1]));if(fernVollstaendig(c)){c.port=8084;c.host=String(c.host).replace(/^[a-z]+:\/\//i,'').replace(/[:\/].*$/,'');return c}}catch(e){}
+  return null;
+}
+function istIos(){return /iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function istHomeApp(){return navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)}
 function fernAusLink(){
   const m=location.hash.match(/^#einrichtung=([A-Za-z0-9_-]+)$/);if(!m)return;
-  try{const c=JSON.parse(b64urlZuText(m[1]));if(fernVollstaendig(c)){c.port=8084;c.host=String(c.host).replace(/^[a-z]+:\/\//i,'').replace(/[:\/].*$/,'');fernSpeichern(c)}}catch(e){}
+  const link=location.origin+location.pathname+location.hash;
+  const c=fernAusText(location.hash);if(c)fernSpeichern(c);
   history.replaceState(null,'',location.pathname+location.search);
+  if(c&&istIos()&&!istHomeApp())setTimeout(()=>iosHomeHinweis(link),300);
+}
+function iosHomeHinweis(link){
+  const d=document.createElement('div');d.className='modal';d.style.alignItems='center';
+  d.innerHTML='<div class="modalCard" style="padding:20px"><h2 style="margin:0 0 10px">iPhone: Home-Bildschirm</h2>'+
+  '<p style="margin:0 0 10px;line-height:1.45">Der Fernzugriff ist jetzt in Safari eingerichtet. Die App auf dem Home-Bildschirm hat aber einen <b>eigenen Speicher</b> und kennt den Zugang noch nicht.</p>'+
+  '<p style="margin:0 0 14px;line-height:1.45">1. Unten auf <b>Link kopieren</b> tippen.<br>2. Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen (falls noch nicht geschehen).<br>3. Die App vom Home-Bildschirm öffnen und dort <b>„Link aus Zwischenablage einfügen“</b> tippen.</p>'+
+  '<button class="loginBtn" id="iosKopie" style="width:100%">Link kopieren</button><button class="secondaryBtn" id="iosOk" style="width:100%;margin-top:10px">Schließen</button></div>';
+  document.body.appendChild(d);
+  d.querySelector('#iosOk').onclick=()=>d.remove();
+  d.querySelector('#iosKopie').onclick=async e=>{let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(x){}
+    if(!ok){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(x){}t.remove()}
+    e.target.textContent=ok?'Kopiert ✓':'Kopieren nicht möglich';};
 }
 
 // ---------- Verbindung ----------
@@ -417,6 +439,12 @@ function fernFormularLesen(){return{host:$('#fHost').value.trim().replace(/^[a-z
 $('#fSave').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Bitte alle Felder ausfüllen.');return}fern=c;fernSpeichern(c);$('#fern').classList.add('hide');fernVerbinden()};
 $('#fLink').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Erst alle Felder ausfüllen.');return}const t=$('#fLinkText');t.value=location.origin+location.pathname+'#einrichtung='+textZuB64url(JSON.stringify(c));t.style.display='block';t.focus();t.select()};
 $('#fClose').onclick=()=>$('#fern').classList.add('hide');
+function fernAusEinfuegen(t){const c=fernAusText(t);if(!c){setText('#fErr','Kein gültiger Einrichtungs-Link.');return false}
+  fern=c;fernSpeichern(c);$('#fEinr').value='';setText('#fErr','');$('#fern').classList.add('hide');fernVerbinden();return true}
+$('#fEinr').addEventListener('input',()=>{const v=$('#fEinr').value;if(/einrichtung=/.test(v))fernAusEinfuegen(v)});
+$('#fEinfuegen').onclick=async()=>{const v=$('#fEinr').value;if(v.trim()){fernAusEinfuegen(v);return}
+  let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+  if(t)fernAusEinfuegen(t);else{setText('#fErr','Zwischenablage nicht lesbar – bitte lange ins Feld oben tippen und „Einsetzen“ wählen.');$('#fEinr').focus()}};
 $('#fernBtn').onclick=()=>{closeSettings();fernFormular(true,true)};
 
 // ---------- Auto-Zu (Standard) ----------
