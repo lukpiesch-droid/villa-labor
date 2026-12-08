@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Villa Labor">
+<meta name="apple-mobile-web-app-title" content="Villa Stoddard">
 <meta name="theme-color" content="#03111d">
 <link rel="apple-touch-icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="manifest" href="manifest.webmanifest">
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
-<title>Villa Labor · Fernzugriff</title>
+<title>Villa Stoddard · Fernzugriff</title>
 <style>
 :root{--bg:#03111d;--panel:#0a1a28;--panel2:#0d2131;--line:#263b4f;--text:#f7f9fc;--muted:#91a2b5;--green:#3de37b;--blue:#2ea8ff;--orange:#ff9913;--purple:#a868ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;min-height:100%;background:var(--bg)}body{min-height:100vh;min-height:100dvh;background:radial-gradient(circle at 50% -15%,#0a2b41 0,#041522 36%,#03111d 67%) fixed;color:var(--text)}button,input{font:inherit}button{-webkit-appearance:none}.hide{display:none!important}
@@ -39,7 +39,7 @@
 </head>
 <body>
 <main class="app">
-  <div class="top"><div><div class="title">Villa Labor<span id="roleDot"> · </span><span class="role" id="roleTitle"></span></div><div class="headerStatus offlineText" id="headerStatus">Verbinde über das Internet …</div></div><button class="iconBtn" id="gear" aria-label="Einstellungen">⚙</button></div>
+  <div class="top"><div><div class="title">Villa Stoddard<span id="roleDot"> · </span><span class="role" id="roleTitle"></span></div><div class="headerStatus offlineText" id="headerStatus">Verbinde über das Internet …</div></div><button class="iconBtn" id="gear" aria-label="Einstellungen">⚙</button></div>
   <div class="grid">
     <button class="gate auf unavailable" data-gate="auf"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 12 12 36h13v16h14V36h13z"/></svg><div class="gateName">Auf</div><div class="gateHint">Nicht verfügbar</div></button>
     <button class="gate zu unavailable" data-gate="zu"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 52 12 28h13V12h14v16h13z"/></svg><div class="gateName">Zu</div><div class="gateHint">Nicht verfügbar</div></button>
@@ -50,7 +50,7 @@
     <div class="onlineBox"><div class="onlineNum" id="onlineCount">0</div><div class="onlineWord">online</div></div>
   </section>
 </main>
-<div class="login" id="login"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Villa Labor</h1><p>Einmal mit Admin- oder Gast-PIN anmelden. Die PIN wird dabei nicht übertragen. Danach wird dieses iPhone/iPad automatisch wiedererkannt.</p><input class="field" id="deviceName" maxlength="32" placeholder="Dein Name (Pflicht), z. B. Lukas iPhone" autocomplete="name"><input class="field" id="pin" inputmode="numeric" maxlength="12" placeholder="PIN oder Gast-Code" type="password" autocomplete="current-password"><div class="err" id="loginErr"></div><button class="loginBtn" id="loginBtn">Anmelden</button><div class="codeBox"><h2>Einmal-Code</h2><p>Du hast einen Besucher-Code bekommen? Hier eingeben, das Tor öffnet einmal und schließt danach automatisch.</p><input class="field" id="oneCode" inputmode="numeric" maxlength="10" placeholder="10-stelliger Code" autocomplete="one-time-code"><div class="err" id="codeMsg"></div><button class="loginBtn codeBtn" id="codeBtn">Tor öffnen</button></div></div></div>
+<div class="login" id="login"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Villa Stoddard</h1><p>Einmal mit Admin- oder Gast-PIN anmelden. Die PIN wird dabei nicht übertragen. Danach wird dieses iPhone/iPad automatisch wiedererkannt.</p><input class="field" id="deviceName" maxlength="32" placeholder="Dein Name (Pflicht), z. B. Lukas iPhone" autocomplete="name"><input class="field" id="pin" inputmode="numeric" maxlength="12" placeholder="PIN oder Gast-Code" type="password" autocomplete="current-password"><div class="err" id="loginErr"></div><button class="loginBtn" id="loginBtn">Anmelden</button><div class="codeBox"><h2>Einmal-Code</h2><p>Du hast einen Besucher-Code bekommen? Hier eingeben, das Tor öffnet einmal und schließt danach automatisch.</p><input class="field" id="oneCode" inputmode="numeric" maxlength="10" placeholder="10-stelliger Code" autocomplete="one-time-code"><div class="err" id="codeMsg"></div><button class="loginBtn codeBtn" id="codeBtn">Tor öffnen</button></div></div></div>
 <section class="settings hide" id="settings"><div class="settingsInner">
   <div class="settingsTop"><button class="back" id="backSettings" aria-label="Zurück">‹</button><div class="settingsTitle">Einstellungen</div><div class="smallGear">⚙</div></div>
   <div class="sectionTitle">BENUTZER</div>
@@ -67,7 +67,7 @@
   <div class="sectionTitle">STATUS</div>
   <div class="statusCard"><div class="statusRow"><span>Erreichbare ESP32</span><strong id="settingsReachable">0</strong></div><div class="statusRow"><span>Modus</span><strong class="blue" id="settingsMode">–</strong></div></div>
   <div class="sectionTitle">DETAILS</div>
-  <div class="statusCard detailsCard"><div class="statusRow"><span>WLAN</span><strong id="settingsWlan">Villa Labor</strong></div><div class="statusRow"><span>Broker</span><strong id="settingsBroker">–</strong></div><div class="statusRow"><span>Verbunden mit</span><strong id="settingsConnected">–</strong></div></div>
+  <div class="statusCard detailsCard"><div class="statusRow"><span>WLAN</span><strong id="settingsWlan">Villa Stoddard</strong></div><div class="statusRow"><span>Broker</span><strong id="settingsBroker">–</strong></div><div class="statusRow"><span>Verbunden mit</span><strong id="settingsConnected">–</strong></div></div>
   <div class="settingCard detailsCard"><button class="settingAction" id="logout"><div class="actionIcon">↪</div><div><div class="actionTitle relogin">Gerät neu anmelden</div><div class="actionSub">Gespeicherte Anmeldung auf diesem Gerät löschen</div></div><div class="chev">›</div></button></div>
   <div class="version" id="settingsVersion">–</div>
 </div></section>
@@ -186,7 +186,7 @@ function renderStatus(s){
   lastStatus=s||null;
   const peer=false, count=currentEsp?1:0;
   setText('#onlineCount',String(count));
-  setText('#headerStatus',count>=1?'Verbunden · über Internet':fernZustand.broker==='verbunden'?'Warte auf Villa Labor …':'Verbinde über das Internet …');
+  setText('#headerStatus',count>=1?'Verbunden · über Internet':fernZustand.broker==='verbunden'?'Warte auf Villa Stoddard …':'Verbinde über das Internet …');
   $('#headerStatus').classList.toggle('offlineText',count===0);
   paintEspCard(1);paintEspCard(2);updateGateAvailability();
   if(!s)return;
@@ -195,7 +195,7 @@ function renderStatus(s){
   setText('#settingsMode','Fernzugriff');lastAutoClose={on:!!s.auto_close_enabled,sec:Number(s.auto_close_seconds||300),known:'auto_close_enabled' in s};setText('#autoZuSub',lastAutoClose.known?(lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus'):'Standardwert für neue Handys');
   setText('#settingsPeer',peer?fmtDbm(s.peer_rssi):'nicht bestätigt');
   setText('#settingsHotspot',s.hotspot_connected?'aktiv':'inaktiv');
-  setText('#settingsWlan',s.trigger_ssid||'Villa Labor');
+  setText('#settingsWlan',s.trigger_ssid||'Villa Stoddard');
   setText('#settingsDeviceCount',String(s.remembered_devices||0));
   setText('#settingsVersion',s.version||'–');
 }
@@ -261,8 +261,8 @@ $('#pinsBtn').onclick=()=>{$('#pinsModal').classList.remove('hide')};
 let codeData=[];
 function closeTxt(s){return s%60===0?(s/60)+' min':s+' s'}
 function codeShareText(code,g){
-  if(g.kind==='guest')return 'Dein Gast-Zugang für das Tor Villa Labor: '+code+'\n\n1. Mit dem WLAN "Villa Labor" verbinden\n2. Im Browser http://192.168.4.1 öffnen (oder die Labor-App)\n3. Deinen Namen eingeben und den Code als PIN verwenden\n\nDer Code gilt nur für eine Anmeldung. Danach ist dein Handy als Gast gespeichert.';
-  return 'Dein Einmal-Code für das Tor Villa Labor: '+code+'\n\n1. Mit dem WLAN "Villa Labor" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Code unter "Einmal-Code" eingeben und "Tor öffnen" drücken\n\nDer Code gilt nur einmal. Das Tor schließt nach '+closeTxt(g.seconds)+' automatisch.';
+  if(g.kind==='guest')return 'Dein Gast-Zugang für das Tor Villa Stoddard: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard" verbinden\n2. Im Browser http://192.168.4.1 öffnen (oder die Labor-App)\n3. Deinen Namen eingeben und den Code als PIN verwenden\n\nDer Code gilt nur für eine Anmeldung. Danach ist dein Handy als Gast gespeichert.';
+  return 'Dein Einmal-Code für das Tor Villa Stoddard: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Code unter "Einmal-Code" eingeben und "Tor öffnen" drücken\n\nDer Code gilt nur einmal. Das Tor schließt nach '+closeTxt(g.seconds)+' automatisch.';
 }
 function renderCodes(){
   const box=$('#codeGroups');
@@ -310,7 +310,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 </script>
 <script>
 // =====================================================================
-//  Villa Labor · Fernzugriff (Webseite)
+//  Villa Stoddard · Fernzugriff (Webseite)
 //  Alle Anfragen der Seite ("/status", "/login", "/list-devices" …) gehen
 //  über MQTT (WSS) an den Broker, das Gateway zu Hause reicht sie per Funk
 //  an die Villa weiter. Die Villa prüft alles wie im eigenen WLAN.
