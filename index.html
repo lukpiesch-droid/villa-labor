@@ -64,6 +64,8 @@
   <div class="sectionTitle">AUTO-ZU</div>
   <div class="settingCard adminOnly hide"><button class="settingAction" id="acAllBtn"><div class="actionIcon">⏱</div><div><div class="actionTitle">Auto-Zu für alle</div><div class="actionSub" id="acAllSub">Fest für alle Handys · Gäste wählen ihre Zeit darunter</div></div><div class="chev">›</div></button></div>
   <div class="settingCard hide" id="myAcCard"><button class="settingAction" id="myAcBtn"><div class="actionIcon green">⏲</div><div><div class="actionTitle">Meine Auto-Zu-Zeit</div><div class="actionSub" id="myAcSub">–</div></div><div class="chev">›</div></button></div>
+  <div class="sectionTitle">FIRMWARE-UPDATE</div>
+  <div class="settingCard adminOnly hide"><button class="settingAction" id="updBtn"><div class="actionIcon">⇪</div><div><div class="actionTitle">Update aus dem Internet</div><div class="actionSub" id="updSub">Gateway und Villa von GitHub aktualisieren</div></div><div class="chev">›</div></button></div>
   <div class="sectionTitle">VERBINDUNG</div>
   <div class="settingCard"><button class="settingAction" id="reconnect"><div class="actionIcon">↻</div><div><div class="actionTitle">Verbindung neu aufbauen</div><div class="actionSub">Verbindung über das Internet neu aufbauen</div></div><div class="chev">›</div></button></div>
   <div class="settingCard"><a class="settingAction" id="direktBtn" href="http://192.168.4.1/" style="text-decoration:none;color:inherit"><div class="actionIcon green">⌂</div><div><div class="actionTitle">Direkt mit Villa Stoddard verbinden</div><div class="actionSub">Im WLAN „Villa Stoddard“: öffnet 192.168.4.1 (ohne Internet)</div></div><div class="chev">›</div></a></div>
@@ -107,6 +109,11 @@
 <div class="timeRow"><div class="winTitle">Signal (dBm)</div><div class="winTitle">Pause (Minuten)</div></div><div class="timeRow"><input class="field" type="number" id="reAoRssi" min="-95" max="-30" placeholder="Signal (dBm)"><input class="field" type="number" id="reAoRearm" min="1" max="1440" placeholder="Pause (min)"></div>
 <div class="fernNote">Signal: ab welcher WLAN-Stärke geöffnet wird (z. B. −65). Pause: frühestens wieder nach so vielen Minuten.</div>
 <div class="modalActions"><button class="secondaryBtn" data-close="rightsEdit">Abbrechen</button><button class="primaryBtn" id="reSave">Speichern</button></div></div></div>
+<div class="modal hide" id="updModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Update aus dem Internet</div><button class="closeX" data-close="updModal">×</button></div><div class="modalText">Das Gateway holt die Firmware von GitHub und prüft Signatur und Prüfsumme. Die Villa bekommt sie anschließend per Funk und übernimmt sie erst, wenn alles vollständig angekommen ist – sonst läuft die alte Version weiter.</div>
+<div class="statusCard"><div class="statusRow"><span>Gateway installiert</span><strong id="updGwIst">–</strong></div><div class="statusRow"><span>Gateway verfügbar</span><strong id="updGwNeu">–</strong></div><div class="statusRow"><span>Villa installiert</span><strong id="updVillaIst">–</strong></div><div class="statusRow"><span>Villa verfügbar</span><strong id="updVillaNeu">–</strong></div></div>
+<div class="fernNote" id="updStatus" style="margin-top:14px">–</div>
+<div class="modalActions"><button class="secondaryBtn" id="updGwBtn">Gateway aktualisieren</button><button class="primaryBtn" id="updVillaBtn">Villa aktualisieren</button></div>
+<div class="fernNote">Gateway: ca. 1 Minute. Villa: ca. 3–10 Minuten (Funk). Tor in dieser Zeit nicht benutzen.</div></div></div>
 <div class="modal hide" id="histModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auf/Zu-Verlauf</div><button class="closeX" data-close="histModal">×</button></div><div class="modalText">Die letzten 30 Tor-Befehle, neueste oben.</div>
 <div id="histListe" style="max-height:55vh;overflow-y:auto;margin-top:8px"><div class="modalText">Lade …</div></div>
 <div class="modalActions"><button class="secondaryBtn" id="histNeu">Aktualisieren</button><button class="primaryBtn" data-close="histModal">Schließen</button></div></div></div>
@@ -221,7 +228,7 @@ function renderStatus(s){
   setText('#settingsHotspot',s.hotspot_connected?'aktiv':'inaktiv');
   setText('#settingsWlan',s.trigger_ssid||'Villa Stoddard');
   setText('#settingsDeviceCount',String(s.remembered_devices||0));
-  setText('#settingsVersion',s.version||'–');
+  setText('#settingsVersion',s.version||'–');villaVersion=s.version||'';updKarteZeigen();
 }
 async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)return false;loginBusy=true;try{let nonce=randomHex(16),proof=hmac(id.secret,'device-login|'+id.deviceId+'|'+nonce),j=await post('/device-login',{device_id:id.deviceId,nonce,proof});if(j.status==='ok'){token=j.token;role=j.role;authEsp=currentEsp;applyRole();$('#login').classList.add('hide');setText('#settingsName',id.name||'iPhone/iPad');return true}token='';authEsp=0;$('#login').classList.remove('hide');return false}catch(e){return false}finally{loginBusy=false}}
 async function loginChallenge(){let r=await fetch('/login-challenge',{cache:'no-store'}),j={};try{j=await r.json()}catch(e){};j._http=r.status;if(!r.ok||j.status!=='ok')throw new Error(j.message||'Login-Challenge nicht verfügbar');return j}
@@ -285,7 +292,7 @@ $('#pinsBtn').onclick=()=>{$('#pinsModal').classList.remove('hide')};
 let codeData=[];
 function closeTxt(s){return s%60===0?(s/60)+' min':s+' s'}
 function codeShareText(code,g){
-  if(g.kind==='guest')return 'Dein Gast-Zugang für das Tor Villa Stoddard: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard" verbinden\n2. Im Browser http://192.168.4.1 öffnen (oder die Labor-App)\n3. Deinen Namen eingeben und den Code als PIN verwenden\n\nDer Code gilt nur für eine Anmeldung. Danach ist dein Handy als Gast gespeichert.';
+  if(g.kind==='guest')return 'Dein Gast-Zugang für das Tor Villa Stoddard: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Deinen Namen eingeben und den Code als PIN verwenden\n\nDer Code gilt nur für eine Anmeldung. Danach ist dein Handy als Gast gespeichert.';
   return 'Dein Einmal-Code für das Tor Villa Stoddard: '+code+'\n\n1. Mit dem WLAN "Villa Stoddard" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. Code unter "Einmal-Code" eingeben und "Tor öffnen" drücken\n\nDer Code gilt nur einmal. Das Tor schließt nach '+closeTxt(g.seconds)+' automatisch.';
 }
 function renderCodes(){
@@ -374,8 +381,8 @@ function fernAusLink(){
 function iosHomeHinweis(link){
   const d=document.createElement('div');d.className='modal';d.style.alignItems='center';
   d.innerHTML='<div class="modalCard" style="padding:20px"><h2 style="margin:0 0 10px">iPhone: Home-Bildschirm</h2>'+
-  '<p style="margin:0 0 10px;line-height:1.45">Der Fernzugriff ist jetzt in Safari eingerichtet. Die App auf dem Home-Bildschirm hat aber einen <b>eigenen Speicher</b> und kennt den Zugang noch nicht.</p>'+
-  '<p style="margin:0 0 14px;line-height:1.45">1. Unten auf <b>Link kopieren</b> tippen.<br>2. Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen (falls noch nicht geschehen).<br>3. Die App vom Home-Bildschirm öffnen und dort <b>„Link aus Zwischenablage einfügen“</b> tippen.</p>'+
+  '<p style="margin:0 0 10px;line-height:1.45">Der Fernzugriff ist jetzt in Safari eingerichtet. Das Symbol auf dem Home-Bildschirm hat aber einen <b>eigenen Speicher</b> und kennt den Zugang noch nicht.</p>'+
+  '<p style="margin:0 0 14px;line-height:1.45">1. Unten auf <b>Link kopieren</b> tippen.<br>2. Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen (falls noch nicht geschehen).<br>3. Villa Stoddard vom Home-Bildschirm öffnen und dort <b>„Link aus Zwischenablage einfügen“</b> tippen.</p>'+
   '<button class="loginBtn" id="iosKopie" style="width:100%">Link kopieren</button><button class="secondaryBtn" id="iosOk" style="width:100%;margin-top:10px">Schließen</button></div>';
   document.body.appendChild(d);
   d.querySelector('#iosOk').onclick=()=>d.remove();
@@ -411,7 +418,7 @@ function fernVerbinden(){
   const nurAktuell=fn=>(...a)=>{if(client===fernClient)fn(...a)};
   client.on('connect',nurAktuell(()=>{
     const b=fern.basis;
-    client.subscribe([b+'/ergebnis',b+'/gateway',b+'/aktor',b+'/funk',b+'/info',b+'/log'],{qos:0});
+    client.subscribe([b+'/ergebnis',b+'/gateway',b+'/aktor',b+'/funk',b+'/info',b+'/log',b+'/update',b+'/antwort'],{qos:0});
     fernStatusSetzen('verbunden');
     setTimeout(pollStatus,300);
   }));
@@ -423,7 +430,9 @@ function fernVerbinden(){
     if(thema===b+'/gateway'){fernZustand.gateway=text.trim()==='online';renderStatus(lastStatus);return}
     if(thema===b+'/aktor'){fernZustand.villa=text.trim()==='online';renderStatus(lastStatus);return}
     if(thema===b+'/log'){meldungenUebernehmen(text);return}
-    if(thema===b+'/info'){const r=/rssi=(-?\d+)/.exec(text),k=/kanal=(\d+)/.exec(text);fernZustand.wlanRssi=r?Number(r[1]):0;fernZustand.wlanKanal=k?Number(k[1]):0;renderStatus(lastStatus);return}
+    if(thema===b+'/update'){updStatusText=text;updKarteZeigen();return}
+    if(thema===b+'/antwort'){if(/^FEHLER\|UPD_/.test(text)){updStatusText='Abgelehnt: '+text.split('|').slice(3).join('|');updKarteZeigen()}return}
+    if(thema===b+'/info'){const gv=/gw=(\S+)/.exec(text);if(gv){gwVersion=gv[1];updKarteZeigen()}const r=/rssi=(-?\d+)/.exec(text),k=/kanal=(\d+)/.exec(text);fernZustand.wlanRssi=r?Number(r[1]):0;fernZustand.wlanKanal=k?Number(k[1]):0;renderStatus(lastStatus);return}
     if(thema===b+'/funk'){const g=/gw=(-?\d+)/.exec(text),v=/villa=(-?\d+)/.exec(text);fernZustand.funkGw=g?Number(g[1]):0;fernZustand.funkVilla=v?Number(v[1]):0;renderStatus(lastStatus);return}
     if(thema!==b+'/ergebnis')return;
     const nl=text.indexOf('\n');if(nl<0)return;
@@ -500,6 +509,35 @@ $('#azSave').onclick=async()=>{
   lastAutoClose={on:!!j.auto_close_enabled,sec:Number(j.auto_close_seconds),known:true};
   setText('#autoZuSub',lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus');$('#autoModal').classList.add('hide');
 };
+
+// ---------- Update aus dem Internet (nur Admin) ----------
+let gwVersion='',villaVersion='',updStatusText='',updListe={};
+function updKarteZeigen(){
+  setText('#updGwIst',gwVersion||'– (alte Gateway-Firmware)');setText('#updVillaIst',villaVersion||'–');
+  setText('#updGwNeu',updListe.gateway||'–');setText('#updVillaNeu',updListe.villa||'–');
+  setText('#updStatus',updStatusText||'Noch kein Update gestartet.');
+  const neu=(updListe.gateway&&gwVersion&&updListe.gateway!==gwVersion)||(updListe.villa&&villaVersion&&updListe.villa!==villaVersion);
+  setText('#updSub',updStatusText&&!/fertig|schon aktuell|FEHLER|Abgelehnt/.test(updStatusText)?'Läuft: '+updStatusText:(neu?'Neue Version verfügbar':'Gateway und Villa von GitHub aktualisieren'));
+}
+async function updListeLaden(){
+  try{const t=await (await fetch('firmware/update.txt?t='+Date.now(),{cache:'no-store'})).text();updListe={};
+    for(const z of t.split('\n')){const f=z.trim().split('|');if(f.length>=6)updListe[f[0]]=f[1]}}catch(e){updListe={}}
+  updKarteZeigen();
+}
+function updBefehl(cmd){
+  if(role!=='admin'){alert('Nur für Admins.');return}
+  if(!fern||!fernClient||!fernClient.connected){alert('Keine Verbindung zum Broker.');return}
+  const was=cmd==='UPD_GW'?'das Gateway':'die Villa';
+  if(!confirm('Jetzt '+was+' aus dem Internet aktualisieren?'))return;
+  const zeit=Math.floor(Date.now()/1000),nonce=randomHex(12);
+  const sig=hmacText(fern.schluessel,cmd+'|'+zeit+'|'+nonce);
+  fernClient.publish(fern.basis+'/cmd',cmd+'|'+zeit+'|'+nonce+'|'+sig,{qos:1});
+  updStatusText=(cmd==='UPD_GW'?'gateway':'villa')+': Auftrag gesendet …';updKarteZeigen();
+}
+$('#updBtn').onclick=()=>{updListeLaden();updKarteZeigen();$('#updModal').classList.remove('hide')};
+$('#updGwBtn').onclick=()=>updBefehl('UPD_GW');
+$('#updVillaBtn').onclick=()=>updBefehl('UPD_VILLA');
+updListeLaden();
 
 // ---------- Auf/Zu-Verlauf (nur Admin, Villa ab V1.0.3) ----------
 async function verlaufLaden(){
