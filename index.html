@@ -58,9 +58,7 @@
   <div class="settingCard"><button class="settingAction" id="bedBtn"><div class="actionIcon green">☝</div><div><div class="actionTitle">Bedienung (dieses Handy)</div><div class="actionSub" id="bedSub">Zum Auslösen gedrückt halten, Vibration</div></div><div class="chev">›</div></button></div>
 
   <div class="sectionTitle">AUTO-ZU</div>
-  <div class="settingCard adminOnly hide"><button class="settingAction" id="acAllBtn"><div class="actionIcon">⏱</div><div><div class="actionTitle">Auto-Zu für alle</div><div class="actionSub" id="acAllSub">Fest für alle Handys · Gäste wählen ihre Zeit darunter</div></div><div class="chev">›</div></button></div>
-  <div class="settingCard adminOnly hide"><button class="settingAction" id="autoZuBtn"><div class="actionIcon">⏱</div><div><div class="actionTitle">Auto-Zu (Standard)</div><div class="actionSub" id="autoZuSub">Ein/aus · schließt nach X Minuten</div></div><div class="chev">›</div></button></div>
-  <div class="settingCard hide" id="myAcCard"><button class="settingAction" id="myAcBtn"><div class="actionIcon green">⏲</div><div><div class="actionTitle">Meine Auto-Zu-Zeit</div><div class="actionSub" id="myAcSub">–</div></div><div class="chev">›</div></button></div>
+  <div class="settingCard"><button class="settingAction" id="acBtn"><div class="actionIcon">⏱</div><div><div class="actionTitle">Auto-Zu</div><div class="actionSub" id="acSub">–</div></div><div class="chev">›</div></button></div>
 
   <div class="sectionTitle adminOnly hide">AUTO-AUF BEI ANNÄHERUNG</div>
   <div class="settingCard adminOnly hide"><button class="settingAction" id="autoAufBtn"><div class="actionIcon green">⇡</div><div><div class="actionTitle">Auto-Auf bei Annäherung</div><div class="actionSub">Ein/aus pro Handy · ab welcher Signalstärke das Handy auslöst</div></div><div class="chev">›</div></button></div>
@@ -155,20 +153,22 @@
 <div class="modal hide" id="logModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Meldungen</div><button class="closeX" data-close="logModal">×</button></div><div class="modalText">Die letzten 20 Ereignisse des Gateways, neueste oben. Meldungen aus der Zeit ohne Broker kommen an, sobald das Gateway wieder verbunden ist.</div>
 <div id="logListe" style="max-height:55vh;overflow-y:auto;margin-top:8px"><div class="modalText">Noch keine Meldungen empfangen.</div></div>
 <div class="modalActions"><button class="primaryBtn" data-close="logModal">Schließen</button></div></div></div>
-<div class="modal hide" id="acAllModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auto-Zu für alle</div><button class="closeX" data-close="acAllModal">×</button></div><div class="modalText">Ist es an, schließt das Tor nach jedem Öffnen automatisch – für alle Handys, Gäste, Fernzugriff und Einmal-Codes. Jeder kann sich unter „Meine Auto-Zu-Zeit“ eine kürzere Zeit wählen (ab 10 s). Die Höchstzeit hier ist die Obergrenze.</div>
+<div class="modal hide" id="acModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auto-Zu</div><button class="closeX" data-close="acModal">×</button></div><div class="modalText">Nach dem Öffnen schließt das Tor automatisch nach der eingestellten Zeit.</div>
+<div class="winBox" id="acMeinBox" style="margin-top:14px"><div class="winTitle">Meine Zeit (dieses Handy)</div>
+<div style="text-align:center;font-size:30px;font-weight:800;margin:10px 0 4px" id="myAcWert">–</div>
+<input type="range" id="myAcRegler" min="10" max="420" step="5" style="width:100%;accent-color:#2ea8ff;height:36px">
+<div class="fernNote">Erlaubt: <span id="myAcRange">–</span>.</div></div>
+<div class="adminOnly hide">
+<div class="winBox" style="margin-top:14px"><div class="winTitle">Für alle (Obergrenze)</div>
 <label class="checkRow"><input type="checkbox" id="acAllOn"> Auto-Zu für alle fest einschalten</label>
 <div class="timeRow"><div class="winTitle">Höchstzeit Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="acAllMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="acAllSec" min="0" max="59" placeholder="Sekunden"></div>
-<div class="fernNote">Höchstzeit: 10 Sekunden bis 4 Stunden (z. B. 7 min).</div>
-<div class="modalActions"><button class="secondaryBtn" data-close="acAllModal">Abbrechen</button><button class="primaryBtn" id="acAllSave">Speichern</button></div></div></div>
-<div class="modal hide" id="myAcModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Meine Auto-Zu-Zeit</div><button class="closeX" data-close="myAcModal">×</button></div><div class="modalText">Nach dem Öffnen schließt das Tor automatisch nach dieser Zeit. Erlaubt: <span id="myAcRange">–</span>.</div>
-<div style="text-align:center;font-size:30px;font-weight:800;margin:18px 0 6px" id="myAcWert">–</div>
-<input type="range" id="myAcRegler" min="10" max="420" step="5" style="width:100%;accent-color:#2ea8ff;height:36px">
-<div class="modalActions"><button class="secondaryBtn" data-close="myAcModal">Abbrechen</button><button class="primaryBtn" id="myAcSave">Speichern</button></div></div></div>
-<div class="modal hide" id="autoModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auto-Zu (Standard)</div><button class="closeX" data-close="autoModal">×</button></div><div class="modalText">Standardwert der Villa. Wirksam ist die Einstellung pro Handy unter „Benutzerrechte &amp; Zeiten“.</div>
+<div class="fernNote">Gilt für alle Handys, Gäste, Fernzugriff und Einmal-Codes. Jeder kann darunter eine kürzere Zeit wählen (ab 10 s). 10 s bis 4 h.</div></div>
+<div class="winBox" style="margin-top:14px"><div class="winTitle">Standard für neue Handys</div>
 <label class="checkRow"><input type="checkbox" id="azOn"> Auto-Zu eingeschaltet</label>
 <div class="timeRow"><div class="winTitle">Minuten</div><div class="winTitle">Sekunden</div></div><div class="timeRow"><input class="field" type="number" id="azMin" min="0" max="240" placeholder="Minuten"><input class="field" type="number" id="azSec" min="0" max="59" placeholder="Sekunden"></div>
-<div class="fernNote">Erlaubt: 10 Sekunden bis 4 Stunden.</div>
-<div class="modalActions"><button class="secondaryBtn" data-close="autoModal">Abbrechen</button><button class="primaryBtn" id="azSave">Speichern</button></div></div></div>
+<div class="fernNote">Gilt, solange ein Handy nichts Eigenes hat. Pro Handy änderbar unter „Benutzerrechte &amp; Zeiten“.</div></div>
+</div>
+<div class="modalActions"><button class="secondaryBtn" data-close="acModal">Abbrechen</button><button class="primaryBtn" id="acSave">Speichern</button></div></div></div>
 
 <div class="modal hide" id="bedModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Bedienung</div><button class="closeX" data-close="bedModal">×</button></div><div class="modalText">Gilt nur für dieses Handy.</div>
 <label class="checkRow"><input type="checkbox" id="bedHaltenCb"> Zum Auslösen gedrückt halten (ca. 0,7 s)</label>
@@ -179,7 +179,7 @@
 <div class="sectionTitle" style="margin:4px 4px 10px">HEIMNETZ (GATEWAY)</div>
 <div class="statusCard" id="heimStatus"><div class="modalText">Lade …</div></div>
 <div class="modalActions"><button class="secondaryBtn" id="heimNeu">Aktualisieren</button><button class="secondaryBtn" id="gwWlanReset" style="color:#ff7581">Heimnetz trennen</button></div>
-<div class="sectionTitle" style="margin:18px 4px 10px;display:flex;justify-content:space-between;align-items:center"><span>NETZE IN DER NÄHE</span><span><button class="smallBtn" id="gwScan">Suchen</button> <button class="smallBtn" id="gwManuell">Manuell</button></span></div>
+<div class="sectionTitle" style="margin:18px 4px 10px;display:flex;justify-content:space-between;align-items:center"><span style="min-width:0">NETZE IN DER NÄHE</span><span style="display:flex;gap:8px;flex:0 0 auto;letter-spacing:0"><button class="smallBtn" id="gwScan" style="white-space:nowrap">Suchen</button><button class="smallBtn" id="gwManuell" style="white-space:nowrap">Manuell</button></span></div>
 <div class="fernNote" id="gwScanHinweis">Das Gateway sucht die WLANs in seiner Umgebung.</div>
 <div id="gwScanListe" class="deviceList"></div>
 <div class="sectionTitle" style="margin:22px 4px 10px">WLAN DER VILLA (FÜR DIE HANDYS)</div>
@@ -312,7 +312,7 @@ function renderStatus(s){
   if(!s)return;
   setText('#settingsConnected',currentEsp?'ESP32 Labor':'–');
   setText('#settingsReachable',String(count));
-  setText('#settingsMode',(typeof lokalModus==='function'&&lokalModus())?'WLAN direkt':'Fernzugriff');if((typeof lokalModus==='function'&&lokalModus())){fernZustand.villa=true;fernZustand.gateway='funk_kontakt' in s?!!s.funk_kontakt:null;fernZustand.funkLokal=Number(s.funk_rssi||0)}lastAutoClose={on:!!s.auto_close_enabled,sec:Number(s.auto_close_seconds||300),known:'auto_close_enabled' in s};setText('#autoZuSub',lastAutoClose.known?(lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus'):'Standardwert für neue Handys');acAllUebernehmen(s);
+  setText('#settingsMode',(typeof lokalModus==='function'&&lokalModus())?'WLAN direkt':'Fernzugriff');if((typeof lokalModus==='function'&&lokalModus())){fernZustand.villa=true;fernZustand.gateway='funk_kontakt' in s?!!s.funk_kontakt:null;fernZustand.funkLokal=Number(s.funk_rssi||0)}lastAutoClose={on:!!s.auto_close_enabled,sec:Number(s.auto_close_seconds||300),known:'auto_close_enabled' in s};if(typeof acSubNeu==='function')acSubNeu();acAllUebernehmen(s);
   setText('#settingsPeer',peer?fmtDbm(s.peer_rssi):'nicht bestätigt');
   setText('#settingsHotspot',s.hotspot_connected?'aktiv':'inaktiv');
   setText('#settingsWlan',s.trigger_ssid||'Villa Stoddard');
@@ -323,7 +323,7 @@ async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)retu
 async function loginChallenge(){let r=await fetch('/login-challenge',{cache:'no-store'}),j={};try{j=await r.json()}catch(e){};j._http=r.status;if(!r.ok||j.status!=='ok')throw new Error(j.message||'Login-Challenge nicht verfügbar');return j}
 async function manualLogin(){let pin=$('#pin').value.trim(),name=$('#deviceName').value.trim();if(name.length<2){setText('#loginErr','Bitte deinen Namen eingeben.');return}if(!/^\d{4,12}$/.test(pin)){setText('#loginErr','Bitte eine gültige numerische PIN eingeben.');return}setText('#loginErr','');$('#loginBtn').disabled=true;let id=identity();if(!id)id={deviceId:randomHex(16),secret:randomHex(32),name};else id.name=name;try{let c=await loginChallenge(),pinKey=sha(pin),ver=String(c.pin_version),wrapKey=hmac(pinKey,'device-secret-wrap|'+c.challenge+'|'+id.deviceId+'|'+ver),wrapped=xorHex(id.secret,wrapKey),canonical='pin-login-v2|'+c.challenge+'|'+id.deviceId+'|'+wrapped+'|'+ver,proof=hmac(pinKey,canonical),j=await post('/login',{challenge:c.challenge,pin_version:ver,proof,wrapped_secret:wrapped,device_id:id.deviceId,device_name:name});if(j.status!=='ok'){if(j.pending)saveIdentity(id);throw new Error(j.pending?'Angemeldet – wartet auf Freigabe durch den Admin. Danach öffnet sich die Seite automatisch.':(j.message||'Anmeldung fehlgeschlagen'))}saveIdentity(id);token=j.token;role=j.role;authEsp=currentEsp;applyRole();setText('#settingsName',name);$('#login').classList.add('hide');$('#pin').value=''}catch(e){setText('#loginErr',e.message||'Keine Verbindung zur Villa.')}finally{$('#loginBtn').disabled=false}}
 async function ensureAuth(){if(token&&authEsp===currentEsp)return true;return await autoLogin()}
-async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;btn.classList.add('busy');try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});if(j._http===401){token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');btn.classList.remove('busy');btn.classList.add('ok');if(window.bedRueckmeldung)bedRueckmeldung();setTimeout(()=>btn.classList.remove('ok'),650)}catch(e){btn.classList.remove('busy');alert(e.message||'Tor konnte nicht geschaltet werden.')}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
+async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;btn.classList.add('busy');try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});if(j._http===401){token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');btn.classList.remove('busy');btn.classList.add('ok');if(window.bedRueckmeldung)bedRueckmeldung(180);setTimeout(()=>btn.classList.remove('ok'),650)}catch(e){btn.classList.remove('busy');alert(e.message||'Tor konnte nicht geschaltet werden.')}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function switchEsp(target){
   target=Number(target);
@@ -437,7 +437,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.2-2026-12-20';
+const WEB_VERSION='W1.1.3-2026-12-20';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -599,16 +599,15 @@ $('#fernBtn').onclick=()=>{closeSettings();fernFormular(true,true)};
 // ---------- Auto-Zu (Standard) ----------
 function sekAusFeldern(minId,secId){return (parseInt($(minId).value||'0',10)||0)*60+(parseInt($(secId).value||'0',10)||0)}
 function sekInFelder(sec,minId,secId){$(minId).value=Math.floor(sec/60);$(secId).value=sec%60}
-$('#autoZuBtn').onclick=()=>{$('#azOn').checked=lastAutoClose.on;sekInFelder(lastAutoClose.sec,'#azMin','#azSec');$('#autoModal').classList.remove('hide')};
-$('#azSave').onclick=async()=>{
-  const sec=sekAusFeldern('#azMin','#azSec');if(sec<10||sec>14400){alert('Bitte 10 Sekunden bis 4 Stunden eingeben.');return}
-  if(!(await ensureAuth()))return;const id=identity(),on=$('#azOn').checked?'1':'0',nonce=randomHex(16);
+async function azSpeichern(){
+  const sec=sekAusFeldern('#azMin','#azSec');if(sec<10||sec>14400){alert('Standard: bitte 10 Sekunden bis 4 Stunden eingeben.');return false}
+  if($('#azOn').checked===lastAutoClose.on&&sec===lastAutoClose.sec)return true;
+  if(!(await ensureAuth()))return false;const id=identity(),on=$('#azOn').checked?'1':'0',nonce=randomHex(16);
   const sig=hmac(id.secret,'set-auto-close|'+token+'|'+on+'|'+sec+'|'+nonce);
   const j=await post('/set-auto-close',{token,enabled:on,seconds:String(sec),nonce,signature:sig});
-  if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return}
-  lastAutoClose={on:!!j.auto_close_enabled,sec:Number(j.auto_close_seconds),known:true};
-  setText('#autoZuSub',lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus');$('#autoModal').classList.add('hide');
-};
+  if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return false}
+  lastAutoClose={on:!!j.auto_close_enabled,sec:Number(j.auto_close_seconds),known:true};acSubNeu();return true;
+}
 
 // ---------- Update aus dem Internet (nur Admin) ----------
 let gwVersion='',villaVersion='',updStatusText='',updListe={};
@@ -684,33 +683,55 @@ $('#logBtn').onclick=()=>{meldungenZeigen();$('#logModal').classList.remove('hid
 // ---------- V1.0.3: Auto-Zu für alle / Meine Auto-Zu-Zeit ----------
 let acAll={known:false,on:false,max:420,mein:420};
 function acAllUebernehmen(s){
-  if(!s||!('ac_all' in s)){acAll.known=false;const c=$('#myAcCard');if(c)c.classList.add('hide');setText('#acAllSub','Benötigt Villa-Firmware ab V1.0.3');return}
+  if(!s||!('ac_all' in s)){acAll.known=false;acSubNeu();return}
   acAll={known:true,on:!!s.ac_all,max:Number(s.ac_max||420),mein:Number(s.auto_close_seconds||s.ac_max||420)};
-  setText('#acAllSub',acAll.on?'Ein · höchstens '+fmtDauer(acAll.max):'Aus · jedes Handy nach eigener Einstellung');
-  const c=$('#myAcCard');if(c)c.classList.toggle('hide',!acAll.on);
-  setText('#myAcSub',fmtDauer(acAll.mein)+' · wählbar 10 s bis '+fmtDauer(acAll.max));
+  acSubNeu();
 }
-$('#acAllBtn').onclick=()=>{$('#acAllOn').checked=acAll.on;sekInFelder(acAll.max||420,'#acAllMin','#acAllSec');$('#acAllModal').classList.remove('hide')};
-$('#acAllSave').onclick=async()=>{
-  const max=sekAusFeldern('#acAllMin','#acAllSec');if(max<10||max>14400){alert('Höchstzeit bitte zwischen 10 Sekunden und 4 Stunden.');return}
-  if(!(await ensureAuth()))return;const id=identity(),on=$('#acAllOn').checked?'1':'0',nonce=randomHex(16);
+async function acAllSpeichern(){
+  const max=sekAusFeldern('#acAllMin','#acAllSec');if(max<10||max>14400){alert('Höchstzeit bitte zwischen 10 Sekunden und 4 Stunden.');return false}
+  if($('#acAllOn').checked===acAll.on&&max===acAll.max)return true;
+  if(!(await ensureAuth()))return false;const id=identity(),on=$('#acAllOn').checked?'1':'0',nonce=randomHex(16);
   const sig=hmac(id.secret,'set-auto-close-all|'+token+'|'+on+'|'+max+'|'+nonce);
   const j=await post('/set-auto-close-all',{token,enabled:on,max:String(max),nonce,signature:sig});
-  if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.0.3.':'Speichern fehlgeschlagen'));return}
+  if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.0.3.':'Speichern fehlgeschlagen'));return false}
   acAll.on=!!j.ac_all;acAll.max=Number(j.ac_max);acAll.known=true;if(acAll.mein>acAll.max)acAll.mein=acAll.max;
-  acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});$('#acAllModal').classList.add('hide');
-};
+  acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
+}
 function myAcZeigen(){setText('#myAcWert',fmtDauer(Number($('#myAcRegler').value)))}
 $('#myAcRegler').oninput=myAcZeigen;
-$('#myAcBtn').onclick=()=>{const r=$('#myAcRegler');r.max=String(acAll.max);r.value=String(Math.min(Math.max(acAll.mein,10),acAll.max));setText('#myAcRange','10 s bis '+fmtDauer(acAll.max));myAcZeigen();$('#myAcModal').classList.remove('hide')};
-$('#myAcSave').onclick=async()=>{
+async function myAcSpeichern(){
+  if(!acAll.known||!acAll.on)return true;
   const sec=Math.min(Math.max(parseInt($('#myAcRegler').value,10)||10,10),acAll.max);
-  if(!(await ensureAuth()))return;const id=identity(),nonce=randomHex(16);
+  if(sec===acAll.mein)return true;
+  if(!(await ensureAuth()))return false;const id=identity(),nonce=randomHex(16);
   const sig=hmac(id.secret,'set-my-auto-close|'+token+'|'+sec+'|'+nonce);
   const j=await post('/set-my-auto-close',{token,seconds:String(sec),nonce,signature:sig});
-  if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return}
-  acAll.mein=Number(j.auto_close_seconds);acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});$('#myAcModal').classList.add('hide');
+  if(j.status!=='ok'){alert(j.message||'Speichern fehlgeschlagen');return false}
+  acAll.mein=Number(j.auto_close_seconds);acAllUebernehmen({ac_all:acAll.on,ac_max:acAll.max,auto_close_seconds:acAll.mein});return true;
+}
+function acSubNeu(){
+  let t;
+  if(acAll.known&&acAll.on)t='Ein · meine Zeit '+fmtDauer(acAll.mein)+' · höchstens '+fmtDauer(acAll.max);
+  else if(lastAutoClose&&lastAutoClose.known)t=lastAutoClose.on?'Ein · '+fmtDauer(lastAutoClose.sec):'Aus';
+  else t='Zeit bis das Tor automatisch schließt';
+  setText('#acSub',t);
+}
+function acMeinBoxZeigen(){const zeigen=acAll.known&&acAll.on;$('#acMeinBox').classList.toggle('hide',!zeigen);
+  if(zeigen){const r=$('#myAcRegler');r.max=String(acAll.max);setText('#myAcRange','10 s bis '+fmtDauer(acAll.max))}}
+$('#acBtn').onclick=()=>{
+  $('#acAllOn').checked=acAll.on;sekInFelder(acAll.max||420,'#acAllMin','#acAllSec');
+  $('#azOn').checked=lastAutoClose.on;sekInFelder(lastAutoClose.sec||300,'#azMin','#azSec');
+  acMeinBoxZeigen();const r=$('#myAcRegler');r.value=String(Math.min(Math.max(acAll.mein,10),acAll.max));myAcZeigen();
+  oeffnen('acModal')};
+$('#acSave').onclick=async()=>{
+  const b=$('#acSave');b.disabled=true;
+  try{
+    if(role==='admin'){if(!(await acAllSpeichern()))return;if(!(await azSpeichern()))return}
+    if(!(await myAcSpeichern()))return;
+    acSubNeu();$('#acModal').classList.add('hide');
+  }finally{b.disabled=false}
 };
+acSubNeu();
 
 // ---------- Benutzerrechte & Zeiten ----------
 const TAGE=['Mo','Di','Mi','Do','Fr','Sa','So'];
@@ -811,12 +832,12 @@ function bedienung(){try{return Object.assign({halten:false,vib:true},JSON.parse
 function bedSpeichern(b){try{localStorage.setItem('villaBedienung',JSON.stringify(b))}catch(e){}bedAnzeigen()}
 function bedAnzeigen(){const b=bedienung();setText('#bedSub',(b.halten?'Gedrückt halten':'Antippen')+' · Vibration '+(b.vib?'an':'aus'))}
 window.bedHalten=()=>bedienung().halten;
-window.bedRueckmeldung=()=>{if(!bedienung().vib)return;try{if(IN_APP&&VillaApp.vibrieren)VillaApp.vibrieren(70);else if(navigator.vibrate)navigator.vibrate(70)}catch(e){}};
+window.bedRueckmeldung=(ms)=>{if(!bedienung().vib)return;ms=ms||120;try{if(IN_APP&&window.VillaApp&&VillaApp.vibrieren)VillaApp.vibrieren(ms);else if(navigator.vibrate)navigator.vibrate(ms)}catch(e){}};
 $('#bedBtn').onclick=()=>{const b=bedienung();$('#bedHaltenCb').checked=b.halten;$('#bedVibCb').checked=b.vib;oeffnen('bedModal')};
 $('#bedHaltenCb').onchange=()=>{const b=bedienung();b.halten=$('#bedHaltenCb').checked;bedSpeichern(b)};
 $('#bedVibCb').onchange=()=>{const b=bedienung();b.vib=$('#bedVibCb').checked;bedSpeichern(b)};
 $$('.gate').forEach(btn=>{let timer=null;const ab=()=>{clearTimeout(timer);timer=null;btn.style.transform=''};
-  btn.addEventListener('pointerdown',()=>{if(!bedienung().halten||btn.disabled)return;btn.style.transform='scale(.96)';timer=setTimeout(()=>{timer=null;btn.style.transform='';trigger(btn)},700)});
+  btn.addEventListener('pointerdown',()=>{if(btn.disabled)return;if(!bedienung().halten){bedRueckmeldung(50);return}btn.style.transform='scale(.96)';timer=setTimeout(()=>{timer=null;btn.style.transform='';bedRueckmeldung(60);trigger(btn)},700)});
   ['pointerup','pointerleave','pointercancel'].forEach(e=>btn.addEventListener(e,ab));
   btn.addEventListener('contextmenu',e=>{if(bedienung().halten)e.preventDefault()})});
 bedAnzeigen();
@@ -1082,7 +1103,7 @@ if(IN_APP){
 }
 
 // ---------- V1.1.2: WLAN & Heimnetz wie bei Garage Tobi ----------
-function balken(r){return r>=-60?'▂▄▆█':r>=-70?'▂▄▆':r>=-80?'▂▄':'▂'}
+function balken(r){const n=r>=-60?4:r>=-70?3:r>=-80?2:1;let h='<span style="display:inline-flex;align-items:flex-end;gap:2px;height:16px">';for(let i=1;i<=4;i++)h+='<span style="display:inline-block;width:4px;height:'+(i*4)+'px;border-radius:1px;background:'+(i<=n?'currentColor':'rgba(255,255,255,.15)')+'"></span>';return h+'</span>'}
 function rssiFarbe(r){return r>=-67?'var(--green)':r>=-80?'#ffb55a':'#ff7581'}
 async function heimStatusLaden(){
   const box=$('#heimStatus');box.innerHTML='<div class="modalText">Lade …</div>';
@@ -1105,7 +1126,7 @@ function netzZeigen(liste,quelle){
   setText('#gwScanHinweis',quelle);
   if(!liste||!liste.length){box.innerHTML='<div class="modalText">Keine Netzwerke gefunden.</div>';return}
   const netze=liste.map(z=>{const t=z.split(',');return {r:Number(t[0]),k:t[1],v:t[2]==='1',n:t.slice(3).join(',')}}).sort((a,b)=>b.r-a.r);
-  box.innerHTML=netze.map(x=>'<button class="deviceRow netzZeile" data-n="'+esc(x.n)+'" data-v="'+(x.v?1:0)+'" style="text-align:left;color:#fff;display:flex;align-items:center;gap:12px;padding:13px 15px"><span style="color:'+rssiFarbe(x.r)+';font-weight:800;width:44px">'+balken(x.r)+'</span><span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.n)+(x.v?' 🔒':'')+'</b><span style="color:#7f93a6;font-size:12px">Kanal '+esc(x.k)+'</span></span><span style="color:#9fb0c2;font-size:13px;white-space:nowrap">'+x.r+' dBm</span></button>').join('');
+  box.innerHTML=netze.map(x=>'<button class="deviceRow netzZeile" data-n="'+esc(x.n)+'" data-v="'+(x.v?1:0)+'" style="text-align:left;color:#fff;display:flex;align-items:center;gap:12px;padding:13px 15px"><span style="color:'+rssiFarbe(x.r)+';width:26px;flex:0 0 26px;display:flex;align-items:center">'+balken(x.r)+'</span><span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.n)+(x.v?' 🔒':'')+'</b><span style="color:#7f93a6;font-size:12px">Kanal '+esc(x.k)+'</span></span><span style="color:#9fb0c2;font-size:13px;white-space:nowrap">'+x.r+' dBm</span></button>').join('');
   $$('#gwScanListe .netzZeile').forEach(b=>b.onclick=()=>pwOeffnen(b.dataset.n,b.dataset.v==='1'));
 }
 function pwOeffnen(name,verschluesselt){
