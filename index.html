@@ -182,8 +182,10 @@
 <button class="primaryBtn" id="apSave" style="width:100%;margin:10px 0">WLAN der Villa speichern</button></div>
 <div class="winBox"><div class="winTitle">Heim-WLAN des Gateways (Internet-Uhr, Updates, Fernzugriff)</div>
 <div class="fernNote" id="gwWlanIst">Lade …</div>
+<button class="secondaryBtn" id="gwScan" style="width:100%;margin-bottom:10px">Netzwerke suchen (Gateway)</button>
+<div id="gwScanListe" class="deviceList" style="margin-bottom:10px"></div>
 <input class="field" id="gwSsid" maxlength="32" placeholder="Name des Heim-WLANs"><input class="field" id="gwPw" type="password" maxlength="63" placeholder="Passwort des Heim-WLANs" autocomplete="new-password">
-<div class="pinNote">Das Gateway startet neu und versucht zuerst das neue WLAN. Klappt das nicht, verbindet es sich wieder mit dem bisherigen.</div>
+<div class="pinNote">Das Gateway startet neu und versucht zuerst das neue WLAN. Klappt das nicht, verbindet es sich wieder mit dem bisherigen. Ohne Internet geht das per Funk über die Villa (im WLAN der Villa).</div>
 <div class="modalActions"><button class="secondaryBtn" id="gwWlanReset">Eingebaute WLANs</button><button class="primaryBtn" id="gwWlanSave">Heim-WLAN speichern</button></div></div>
 <div class="modalActions"><button class="secondaryBtn" data-close="wlanModal">Schließen</button></div></div></div>
 <div class="modal hide" id="funkModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Funkverbindung</div><button class="closeX" data-close="funkModal">×</button></div><div class="modalText">Verschlüsselte Funkstrecke Villa ↔ Gateway.</div>
@@ -429,7 +431,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.0-2026-12-20';
+const WEB_VERSION='W1.1.1-2026-12-20';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -931,7 +933,7 @@ async function gwAktion(aktion,d){
 }
 $('#wlanBtn').onclick=async()=>{
   oeffnen('wlanModal');$('#apSsid').value=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard';$('#apPw').value='';$('#gwPw').value='';
-  setText('#gwWlanIst','Lade …');const g=await gwInfo();
+  $('#gwScanListe').innerHTML='';setText('#gwWlanIst','Lade …');const g=gwOnline()?await gwInfo():{status:'error',message:'Gateway ist gerade nicht im Internet – „Netzwerke suchen“ fragt es per Funk über die Villa (im WLAN der Villa).'};
   if(g.status!=='ok'){setText('#gwWlanIst',g.message||'Gateway nicht erreichbar');return}
   setText('#gwWlanIst','Verbunden mit „'+g.wlan+'“ · '+g.rssi+' dBm · Kanal '+g.kanal+(g.wlan_eigen?' · eigenes WLAN, Ersatz: „'+g.wlan2+'“':' · eingebaute WLANs: „'+g.wlan1+'“ / „'+g.wlan2+'“'));
   $('#gwSsid').value=g.wlan_eigen?g.wlan1:'';
@@ -944,14 +946,42 @@ $('#apSave').onclick=async()=>{
   if(j.status!=='ok'){alert(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Fehler'));return}
   alert('Gespeichert – die Villa startet neu. Bitte mit dem WLAN „'+ssid+'“ verbinden.');zu('wlanModal');
 };
+// V1.1.1: Gateway ueber Internet (Broker) oder per Funk ueber die Villa
+function gwOnline(){return !!(fernClient&&fernClient.connected&&fernZustand.gateway===true)}
+async function gwFunk(aktion,d){
+  const j=await adminPost('/gw-funk','gw-funk',{aktion,d},aktion+'|'+d);
+  if(j.status!=='ok')return {status:'error',message:j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.1.':j._http===403?'Per Funk nur im WLAN der Villa möglich.':'Fehler')};
+  for(let i=0;i<25;i++){await new Promise(r=>setTimeout(r,i<3?1500:800));
+    const e=await adminPost('/gw-funk-ergebnis','gw-funk-ergebnis',{});
+    if(e._http===202||e.status==='wartet')continue;return e}
+  return {status:'error',message:'Gateway antwortet nicht'};
+}
+function netzZeigen(liste,quelle){
+  const box=$('#gwScanListe');
+  if(!liste||!liste.length){box.innerHTML='<div class="modalText">Keine Netzwerke gefunden.</div>';return}
+  box.innerHTML='<div class="fernNote">'+esc(quelle)+' · antippen zum Übernehmen</div>'+liste.map(z=>{const t=z.split(',');const r=Number(t[0]),k=t[1],v=t[2]==='1',n=t.slice(3).join(',');const q=r>=-60?'▂▄▆█':r>=-70?'▂▄▆':r>=-80?'▂▄':'▂';
+    return '<button class="deviceRow netzZeile" data-n="'+esc(n)+'" style="text-align:left;color:#fff;display:flex;justify-content:space-between;gap:10px"><span><b>'+esc(n)+'</b><br><span style="color:#7f93a6;font-size:12px">Kanal '+esc(k)+(v?' · verschlüsselt':' · offen')+'</span></span><span style="color:'+(r>=-70?'var(--green)':r>=-80?'#ffb55a':'#ff7581')+';font-weight:800;white-space:nowrap">'+q+' '+r+' dBm</span></button>'}).join('');
+  $$('#gwScanListe .netzZeile').forEach(b=>b.onclick=()=>{$('#gwSsid').value=b.dataset.n;$('#gwPw').value='';$('#gwPw').focus()});
+}
+$('#gwScan').onclick=async()=>{
+  const b=$('#gwScan');b.disabled=true;b.textContent='Suche läuft … (ca. 5 s)';$('#gwScanListe').innerHTML='';
+  try{
+    let j;
+    if(gwOnline()){try{j=await (await fernAnfrage('POST','/gw/scan','')).json()}catch(e){j={status:'error'}}if(j.status==='ok'){netzZeigen(j.netze,'Gefunden vom Gateway (über Internet)');return}}
+    j=await gwFunk('suchen','');
+    if(j.status==='ok')netzZeigen(j.netze,'Gefunden vom Gateway (per Funk über die Villa)');
+    else $('#gwScanListe').innerHTML='<div class="modalText">'+esc(j.message||'Suche fehlgeschlagen')+'</div>';
+  }finally{b.disabled=false;b.textContent='Netzwerke suchen (Gateway)'}
+};
 $('#gwWlanSave').onclick=async()=>{
   const ssid=$('#gwSsid').value.trim(),pw=$('#gwPw').value;
   if(!ssid||ssid.length>32){alert('WLAN-Name: 1 bis 32 Zeichen');return}if(pw&&(pw.length<8||pw.length>63)){alert('Passwort: 8 bis 63 Zeichen (leer = offenes WLAN)');return}
   if(!confirm('Heim-WLAN des Gateways auf „'+ssid+'“ ändern? Das Gateway startet neu (ca. 1 Minute offline).'))return;
-  const j=await gwAktion('wlan',ssid+'\n'+pw);if(!j)return;
+  const j=gwOnline()?await gwAktion('wlan',ssid+'\n'+pw):await gwFunk('wlan',ssid+'\n'+pw);if(!j)return;
   if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Gespeichert – das Gateway startet neu.');zu('wlanModal');
 };
-$('#gwWlanReset').onclick=async()=>{if(!confirm('Eigenes Heim-WLAN löschen und wieder die eingebauten WLANs benutzen?'))return;const j=await gwAktion('wlan-zurueck','');if(!j)return;if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Zurückgesetzt – das Gateway startet neu.');zu('wlanModal')};
+$('#gwWlanReset').onclick=async()=>{if(!confirm('Eigenes Heim-WLAN löschen und wieder die eingebauten WLANs benutzen?'))return;const j=gwOnline()?await gwAktion('wlan-zurueck',''):await gwFunk('wlan-zurueck','');if(!j)return;if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Zurückgesetzt – das Gateway startet neu.');zu('wlanModal')};
+$('#gwNeustart').onclick=async()=>{if(!confirm('Gateway jetzt neu starten? Fernzugriff ist ca. 1 Minute weg.'))return;const j=gwOnline()?await gwAktion('neustart',''):await gwFunk('neustart','');if(j)alert(j.status==='ok'?'Gateway startet neu.':(j.message||'Fehler'))};
 
 // ---------- Funkverbindung ----------
 function funkZeigen(v,g){
@@ -1006,7 +1036,6 @@ $('#updDateiBtn').onclick=async()=>{
 // ---------- Neustart & Werkseinstellungen ----------
 $('#sysBtn').onclick=()=>{$('#resetText').value='';oeffnen('sysModal')};
 $('#villaNeustart').onclick=async()=>{if(!confirm('Villa jetzt neu starten?'))return;const j=await adminPost('/restart','restart',{});alert(j.status==='ok'?'Villa startet neu (ca. 15 s).':(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Fehler')))};
-$('#gwNeustart').onclick=async()=>{if(!confirm('Gateway jetzt neu starten? Fernzugriff ist ca. 1 Minute weg.'))return;const j=await gwAktion('neustart','');if(j)alert(j.status==='ok'?'Gateway startet neu.':(j.message||'Fehler'))};
 $('#resetBtn').onclick=async()=>{if($('#resetText').value.trim()!=='RESET'){alert('Bitte RESET eintippen.');return}if(!confirm('Wirklich ALLES in der Villa zurücksetzen?'))return;const j=await adminPost('/factory-reset','factory-reset',{confirm:'RESET'},'RESET');if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Villa wird zurückgesetzt und startet neu. Danach mit den Standard-PINs neu anmelden.');localStorage.removeItem('villaLaborWebIdentity');location.reload()};
 
 // ---------- Info ----------
