@@ -176,18 +176,24 @@
 <div class="fernNote">Vibration geht auf Android (App und Browser). iPhone-Browser unterstützen keine Vibration.</div>
 <div class="modalActions"><button class="primaryBtn" data-close="bedModal">Fertig</button></div></div></div>
 <div class="modal hide" id="wlanModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">WLAN &amp; Heimnetz</div><button class="closeX" data-close="wlanModal">×</button></div>
-<div class="winBox"><div class="winTitle">WLAN der Villa (für die Handys)</div>
+<div class="sectionTitle" style="margin:4px 4px 10px">HEIMNETZ (GATEWAY)</div>
+<div class="statusCard" id="heimStatus"><div class="modalText">Lade …</div></div>
+<div class="modalActions"><button class="secondaryBtn" id="heimNeu">Aktualisieren</button><button class="secondaryBtn" id="gwWlanReset" style="color:#ff7581">Heimnetz trennen</button></div>
+<div class="sectionTitle" style="margin:18px 4px 10px;display:flex;justify-content:space-between;align-items:center"><span>NETZE IN DER NÄHE</span><span><button class="smallBtn" id="gwScan">Suchen</button> <button class="smallBtn" id="gwManuell">Manuell</button></span></div>
+<div class="fernNote" id="gwScanHinweis">Das Gateway sucht die WLANs in seiner Umgebung.</div>
+<div id="gwScanListe" class="deviceList"></div>
+<div class="sectionTitle" style="margin:22px 4px 10px">WLAN DER VILLA (FÜR DIE HANDYS)</div>
+<div class="winBox" style="margin-top:0">
 <input class="field" id="apSsid" maxlength="32" placeholder="WLAN-Name"><input class="field" id="apPw" type="password" maxlength="63" placeholder="Neues WLAN-Passwort (8–63 Zeichen)" autocomplete="new-password">
 <div class="pinNote">Die Villa startet danach neu. Alle Handys müssen sich mit dem neuen Namen/Passwort verbinden; alte WLAN-QR-Codes gelten nicht mehr.</div>
 <button class="primaryBtn" id="apSave" style="width:100%;margin:10px 0">WLAN der Villa speichern</button></div>
-<div class="winBox"><div class="winTitle">Heim-WLAN des Gateways (Internet-Uhr, Updates, Fernzugriff)</div>
-<div class="fernNote" id="gwWlanIst">Lade …</div>
-<button class="secondaryBtn" id="gwScan" style="width:100%;margin-bottom:10px">Netzwerke suchen (Gateway)</button>
-<div id="gwScanListe" class="deviceList" style="margin-bottom:10px"></div>
-<input class="field" id="gwSsid" maxlength="32" placeholder="Name des Heim-WLANs"><input class="field" id="gwPw" type="password" maxlength="63" placeholder="Passwort des Heim-WLANs" autocomplete="new-password">
-<div class="pinNote">Das Gateway startet neu und versucht zuerst das neue WLAN. Klappt das nicht, verbindet es sich wieder mit dem bisherigen. Ohne Internet geht das per Funk über die Villa (im WLAN der Villa).</div>
-<div class="modalActions"><button class="secondaryBtn" id="gwWlanReset">Eingebaute WLANs</button><button class="primaryBtn" id="gwWlanSave">Heim-WLAN speichern</button></div></div>
 <div class="modalActions"><button class="secondaryBtn" data-close="wlanModal">Schließen</button></div></div></div>
+<div class="modal hide" id="pwModal" style="z-index:65"><div class="modalCard"><div class="modalHead"><div class="modalTitle" id="pwTitel">WLAN</div><button class="closeX" data-close="pwModal">×</button></div>
+<input class="field" id="gwSsid" maxlength="32" placeholder="Name des WLANs">
+<input class="field" id="gwPw" type="password" maxlength="63" placeholder="Passwort (8–63 Zeichen)" autocomplete="new-password">
+<label class="checkRow"><input type="checkbox" id="gwPwZeigen"> Passwort anzeigen</label>
+<div class="fernNote" id="pwStatus">Das Gateway testet die Verbindung zuerst. Nur wenn sie klappt, wird sie gespeichert – sonst bleibt das alte WLAN.</div>
+<div class="modalActions"><button class="secondaryBtn" data-close="pwModal">Abbrechen</button><button class="primaryBtn" id="gwWlanSave">Verbinden</button></div></div></div>
 <div class="modal hide" id="funkModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Funkverbindung</div><button class="closeX" data-close="funkModal">×</button></div><div class="modalText">Verschlüsselte Funkstrecke Villa ↔ Gateway.</div>
 <div class="statusCard" id="funkListe"><div class="modalText">Lade …</div></div>
 <div class="modalActions"><button class="secondaryBtn" id="funkKoppeln">Koppeln</button><button class="secondaryBtn" id="funkNeu">Neu koppeln</button><button class="secondaryBtn" id="funkEntkoppeln" style="color:#ff7581">Entkoppeln</button></div>
@@ -431,7 +437,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.1-2026-12-20';
+const WEB_VERSION='W1.1.2-2026-12-20';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -1074,6 +1080,71 @@ if(IN_APP){
   pruefe();setInterval(pruefe,4000);
   $('#direktKarte').classList.add('hide');
 }
+
+// ---------- V1.1.2: WLAN & Heimnetz wie bei Garage Tobi ----------
+function balken(r){return r>=-60?'▂▄▆█':r>=-70?'▂▄▆':r>=-80?'▂▄':'▂'}
+function rssiFarbe(r){return r>=-67?'var(--green)':r>=-80?'#ffb55a':'#ff7581'}
+async function heimStatusLaden(){
+  const box=$('#heimStatus');box.innerHTML='<div class="modalText">Lade …</div>';
+  let st=null,weg='';
+  if(gwOnline()){const g=await gwInfo();if(g.status==='ok'){st={verbunden:true,netz:g.wlan,ip:g.ip,rssi:g.rssi,kanal:g.kanal,uhr:g.uhr>1700000000,eigen:g.wlan_eigen,w1:g.wlan1,w2:g.wlan2,broker:true,version:g.version,grund:''};weg='über Internet'}}
+  if(!st&&lokalModus()){const j=await gwFunk('status','');
+    if(j.status==='ok'){const z=String(j.message||'').split('\n');const l=(j.netze||[]);
+      st={verbunden:l[0]==='1',netz:l[1]||'–',ip:l[2]||'–',rssi:Number(l[3]||0),kanal:l[4]||'–',uhr:l[5]==='1',grund:l[6]||'',eigen:l[7]==='1',w1:l[8]||'',w2:l[9]||'',broker:l[10]==='1',version:l[11]||''};weg='per Funk über die Villa'}
+    else{box.innerHTML=zeile('Gateway',j.message||'nicht erreichbar');return}}
+  if(!st){box.innerHTML=zeile('Gateway','nicht erreichbar')+'<div class="fernNote">Das Gateway ist nicht im Internet. Per Funk geht es nur im WLAN der Villa (App oder 192.168.4.1).</div>';return}
+  const rot=(k,v,gut)=>'<div class="statusRow"><span>'+esc(k)+'</span><strong style="color:'+(gut?'var(--green)':'#ff7581')+'">'+esc(v)+'</strong></div>';
+  box.innerHTML=rot('Status',st.verbunden?'verbunden':'NICHT verbunden',st.verbunden)+zeile('Netz',st.netz+(st.verbunden?'':' (versucht)'))+
+    (st.verbunden?zeile('Adresse',st.ip)+'<div class="statusRow"><span>Signal</span><strong style="color:'+rssiFarbe(st.rssi)+'">'+balken(st.rssi)+' '+st.rssi+' dBm · Kanal '+esc(st.kanal)+'</strong></div>':rot('Letzter Fehler',st.grund||'–',false))+
+    rot('Internet-Uhr',st.uhr?'gestellt':'nicht gestellt',st.uhr)+rot('Fernzugriff (Broker)',st.broker?'verbunden':'nicht verbunden',st.broker)+
+    zeile('WLANs',(st.eigen?'eigenes: „'+st.w1+'“, Ersatz: „'+st.w2+'“':'eingebaut: „'+st.w1+'“ / „'+st.w2+'“'))+zeile('Abgefragt',weg);
+}
+// Status per Funk: erste Zeile "OK", Rest in netze[] (Zeilen)
+function netzZeigen(liste,quelle){
+  const box=$('#gwScanListe');
+  setText('#gwScanHinweis',quelle);
+  if(!liste||!liste.length){box.innerHTML='<div class="modalText">Keine Netzwerke gefunden.</div>';return}
+  const netze=liste.map(z=>{const t=z.split(',');return {r:Number(t[0]),k:t[1],v:t[2]==='1',n:t.slice(3).join(',')}}).sort((a,b)=>b.r-a.r);
+  box.innerHTML=netze.map(x=>'<button class="deviceRow netzZeile" data-n="'+esc(x.n)+'" data-v="'+(x.v?1:0)+'" style="text-align:left;color:#fff;display:flex;align-items:center;gap:12px;padding:13px 15px"><span style="color:'+rssiFarbe(x.r)+';font-weight:800;width:44px">'+balken(x.r)+'</span><span style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(x.n)+(x.v?' 🔒':'')+'</b><span style="color:#7f93a6;font-size:12px">Kanal '+esc(x.k)+'</span></span><span style="color:#9fb0c2;font-size:13px;white-space:nowrap">'+x.r+' dBm</span></button>').join('');
+  $$('#gwScanListe .netzZeile').forEach(b=>b.onclick=()=>pwOeffnen(b.dataset.n,b.dataset.v==='1'));
+}
+function pwOeffnen(name,verschluesselt){
+  setText('#pwTitel',name||'WLAN manuell');$('#gwSsid').value=name||'';$('#gwSsid').style.display=name?'none':'';
+  $('#gwPw').value='';$('#gwPw').type='password';$('#gwPwZeigen').checked=false;$('#gwPw').style.display=verschluesselt===false?'none':'';
+  setText('#pwStatus','Das Gateway testet die Verbindung zuerst. Nur wenn sie klappt, wird sie gespeichert – sonst bleibt das alte WLAN.');
+  $('#gwWlanSave').disabled=false;oeffnen('pwModal');if(name)$('#gwPw').focus();else $('#gwSsid').focus();
+}
+$('#gwPwZeigen').onchange=()=>{$('#gwPw').type=$('#gwPwZeigen').checked?'text':'password'};
+$('#gwManuell').onclick=()=>pwOeffnen('',true);
+async function netzSuchen(){
+  const b=$('#gwScan');b.disabled=true;b.textContent='Sucht …';$('#gwScanListe').innerHTML='<div class="modalText">Gateway sucht Netze … (ca. 5 s)</div>';
+  try{
+    let j;
+    if(gwOnline()){try{j=await (await fernAnfrage('POST','/gw/scan','')).json()}catch(e){j={status:'error'}}if(j.status==='ok'){netzZeigen(j.netze,'Gefunden vom Gateway (über Internet) · antippen zum Verbinden');return}}
+    if(!lokalModus()){$('#gwScanListe').innerHTML='<div class="modalText">Gateway nicht erreichbar. Ohne Internet geht die Suche nur im WLAN der Villa (App oder 192.168.4.1).</div>';return}
+    j=await gwFunk('suchen','');
+    if(j.status==='ok')netzZeigen(j.netze,'Gefunden vom Gateway (per Funk über die Villa) · antippen zum Verbinden');
+    else $('#gwScanListe').innerHTML='<div class="modalText">'+esc(j.message||'Suche fehlgeschlagen')+'</div>';
+  }finally{b.disabled=false;b.textContent='Suchen'}
+}
+$('#gwScan').onclick=netzSuchen;
+$('#heimNeu').onclick=heimStatusLaden;
+$('#wlanBtn').onclick=()=>{oeffnen('wlanModal');$('#apSsid').value=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard';$('#apPw').value='';heimStatusLaden().then(netzSuchen)};
+$('#gwWlanSave').onclick=async()=>{
+  const ssid=$('#gwSsid').value.trim(),pw=$('#gwPw').style.display==='none'?'':$('#gwPw').value;
+  if(!ssid||ssid.length>32){alert('WLAN-Name: 1 bis 32 Zeichen');return}if(pw&&(pw.length<8||pw.length>63)){alert('Passwort: 8 bis 63 Zeichen');return}
+  const btn=$('#gwWlanSave');btn.disabled=true;
+  let j;
+  if(lokalModus()&&!gwOnline()){setText('#pwStatus','Gateway testet die Verbindung zu „'+ssid+'“ … (bis 20 s)');j=await gwFunk('wlan',ssid+'\n'+pw)}
+  else if(gwOnline()){if(!confirm('Das Gateway startet neu und verbindet sich mit „'+ssid+'“. Klappt es nicht, nimmt es wieder das bisherige WLAN. Weiter?')){btn.disabled=false;return}setText('#pwStatus','Wird gespeichert …');j=await gwAktion('wlan',ssid+'\n'+pw)}
+  else{setText('#pwStatus','Gateway nicht erreichbar – bitte im WLAN der Villa versuchen.');btn.disabled=false;return}
+  btn.disabled=false;
+  if(!j)return;
+  const ok=j.status==='ok';
+  $('#pwStatus').innerHTML='<b style="color:'+(ok?'var(--green)':'#ff7581')+'">'+esc(j.message||(ok?'Gespeichert – Gateway startet neu.':'Fehler'))+'</b>';
+  if(ok)setTimeout(()=>{zu('pwModal');heimStatusLaden()},9000);
+};
+$('#gwWlanReset').onclick=async()=>{if(!confirm('Eigenes Heimnetz trennen und wieder die eingebauten WLANs benutzen? Das Gateway startet neu.'))return;const j=gwOnline()?await gwAktion('wlan-zurueck',''):lokalModus()?await gwFunk('wlan-zurueck',''):{status:'error',message:'Gateway nicht erreichbar'};if(!j)return;alert(j.status==='ok'?'Getrennt – das Gateway startet neu.':(j.message||'Fehler'));if(j.status==='ok')setTimeout(heimStatusLaden,12000)};
 
 </script>
 </body></html>
