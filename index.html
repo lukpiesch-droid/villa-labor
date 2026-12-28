@@ -143,8 +143,11 @@
 <div class="modal hide" id="updModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Update aus dem Internet</div><button class="closeX" data-close="updModal">×</button></div><div class="modalText">Das Gateway holt die Firmware von GitHub und prüft Signatur und Prüfsumme. Die Villa bekommt sie anschließend per Funk und übernimmt sie erst, wenn alles vollständig angekommen ist – sonst läuft die alte Version weiter.</div>
 <div class="statusCard"><div class="statusRow"><span>Gateway installiert</span><strong id="updGwIst">–</strong></div><div class="statusRow"><span>Gateway verfügbar</span><strong id="updGwNeu">–</strong></div><div class="statusRow"><span>Villa installiert</span><strong id="updVillaIst">–</strong></div><div class="statusRow"><span>Villa verfügbar</span><strong id="updVillaNeu">–</strong></div></div>
 <div class="fernNote" id="updStatus" style="margin-top:14px">–</div>
-<div class="modalActions"><button class="secondaryBtn" id="updSuchen">Nach Updates suchen</button></div>
+<div class="modalActions hide" id="updStopZeile"><button class="secondaryBtn" id="updStop" style="color:#ff7581">Update abbrechen</button></div>
+<div class="modalActions"><button class="secondaryBtn" id="updSuchen">Nach Updates suchen</button><button class="secondaryBtn" id="updTest">Fernupdate prüfen</button></div>
+<div id="updTestListe"></div>
 <div class="modalActions"><button class="secondaryBtn" id="updGwBtn">Gateway von GitHub</button><button class="primaryBtn" id="updVillaBtn">Villa von GitHub</button></div>
+<div class="modalActions"><button class="secondaryBtn" id="updGwNeustart">Gateway neu starten</button></div>
 <div class="winBox"><div class="winTitle">Datei wählen (.bin) – nur Villa, nur im WLAN der Villa</div><input class="field" type="file" id="updDatei" accept=".bin"><button class="secondaryBtn" id="updDateiBtn" style="width:100%">Datei auf die Villa spielen</button><div class="fernNote" id="updDateiStatus"></div></div>
 <div class="fernNote">Gateway: ca. 1 Minute. Villa: ca. 3–10 Minuten (Funk). Tor in dieser Zeit nicht benutzen.</div></div></div>
 <div class="modal hide" id="histModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auf/Zu-Verlauf</div><button class="closeX" data-close="histModal">×</button></div><div class="modalText">Die letzten 30 Tor-Befehle, neueste oben.</div>
@@ -437,7 +440,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.3-2026-12-20';
+const WEB_VERSION='W1.1.5-2026-12-28';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -509,7 +512,7 @@ function fernVerbinden(){
   const nurAktuell=fn=>(...a)=>{if(client===fernClient)fn(...a)};
   client.on('connect',nurAktuell(()=>{
     const b=fern.basis;
-    client.subscribe([b+'/ergebnis',b+'/gateway',b+'/aktor',b+'/funk',b+'/info',b+'/log',b+'/update',b+'/antwort'],{qos:0});
+    client.subscribe([b+'/ergebnis',b+'/gateway',b+'/aktor',b+'/funk',b+'/info',b+'/log',b+'/update'],{qos:0});
     fernStatusSetzen('verbunden');
     setTimeout(pollStatus,300);
   }));
@@ -522,8 +525,7 @@ function fernVerbinden(){
     if(thema===b+'/aktor'){fernZustand.villa=text.trim()==='online';renderStatus(lastStatus);return}
     if(thema===b+'/log'){meldungenUebernehmen(text);return}
     if(thema===b+'/update'){updStatusText=text;updKarteZeigen();return}
-    if(thema===b+'/antwort'){if(/^FEHLER\|UPD_/.test(text)){updStatusText='Abgelehnt: '+text.split('|').slice(3).join('|');updKarteZeigen()}return}
-    if(thema===b+'/info'){const gv=/gw=(\S+)/.exec(text);if(gv){gwVersion=gv[1];updKarteZeigen()}const r=/rssi=(-?\d+)/.exec(text),k=/kanal=(\d+)/.exec(text);fernZustand.wlanRssi=r?Number(r[1]):0;fernZustand.wlanKanal=k?Number(k[1]):0;renderStatus(lastStatus);return}
+    if(thema===b+'/info'){const gv=/(?:^|\s)gw=(\S+)/.exec(text);if(gv){gwVersion=gv[1];updKarteZeigen()}const r=/rssi=(-?\d+)/.exec(text),k=/kanal=(\d+)/.exec(text);fernZustand.wlanRssi=r?Number(r[1]):0;fernZustand.wlanKanal=k?Number(k[1]):0;renderStatus(lastStatus);return}
     if(thema===b+'/funk'){const g=/gw=(-?\d+)/.exec(text),v=/villa=(-?\d+)/.exec(text);fernZustand.funkGw=g?Number(g[1]):0;fernZustand.funkVilla=v?Number(v[1]):0;renderStatus(lastStatus);return}
     if(thema!==b+'/ergebnis')return;
     const nl=text.indexOf('\n');if(nl<0)return;
@@ -611,31 +613,98 @@ async function azSpeichern(){
 
 // ---------- Update aus dem Internet (nur Admin) ----------
 let gwVersion='',villaVersion='',updStatusText='',updListe={};
+function updLaeuft(){return !!updStatusText&&!/fertig|schon aktuell|FEHLER|Abgelehnt|abgebrochen|kein Update aktiv/.test(updStatusText)}
 function updKarteZeigen(){
   setText('#updGwIst',gwVersion||'– (alte Gateway-Firmware)');setText('#updVillaIst',villaVersion||'–');
   setText('#updGwNeu',updListe.gateway||'–');setText('#updVillaNeu',updListe.villa||'–');
   setText('#updStatus',updStatusText||'Noch kein Update gestartet.');
   const neu=(updListe.gateway&&gwVersion&&updListe.gateway!==gwVersion)||(updListe.villa&&villaVersion&&updListe.villa!==villaVersion);
-  setText('#updSub',updStatusText&&!/fertig|schon aktuell|FEHLER|Abgelehnt/.test(updStatusText)?'Läuft: '+updStatusText:(neu?'Neue Version verfügbar':'Gateway und Villa von GitHub aktualisieren'));
+  $('#updStopZeile').classList.toggle('hide',!updLaeuft());
+  setText('#updSub',updLaeuft()?'Läuft: '+updStatusText:(neu?'Neue Version verfügbar':'Gateway und Villa von GitHub aktualisieren'));
 }
 async function updListeLaden(){
   try{const t=await (await fetch(GITHUB_BASIS+'firmware/update.txt?t='+Date.now(),{cache:'no-store'})).text();updListe={};
     for(const z of t.split('\n')){const f=z.trim().split('|');if(f.length>=6)updListe[f[0]]=f[1]}}catch(e){updListe={}}
   updKarteZeigen();
 }
-function updBefehl(cmd){
-  if(role!=='admin'){alert('Nur für Admins.');return}
+// Gateway bis G1.2.2 kennt nur den alten Weg – einmalig noetig, um es auf G1.2.4 zu bringen
+function updAltesGateway(ziel){
   if(!fern||!fernClient||!fernClient.connected){alert('Keine Verbindung zum Broker.');return}
-  const was=cmd==='UPD_GW'?'das Gateway':'die Villa';
-  if(!confirm('Jetzt '+was+' aus dem Internet aktualisieren?'))return;
-  const zeit=Math.floor(Date.now()/1000),nonce=randomHex(12);
-  const sig=hmacText(fern.schluessel,cmd+'|'+zeit+'|'+nonce);
-  fernClient.publish(fern.basis+'/cmd',cmd+'|'+zeit+'|'+nonce+'|'+sig,{qos:1});
-  updStatusText=(cmd==='UPD_GW'?'gateway':'villa')+': Auftrag gesendet …';updKarteZeigen();
+  const cmd=ziel==='gateway'?'UPD_GW':'UPD_VILLA',zeit=Math.floor(Date.now()/1000),nonce=randomHex(12);
+  fernClient.publish(fern.basis+'/cmd',cmd+'|'+zeit+'|'+nonce+'|'+hmacText(fern.schluessel,cmd+'|'+zeit+'|'+nonce),{qos:1});
+  updStatusText=ziel+': Auftrag gesendet …';updKarteZeigen();
 }
-$('#updBtn').onclick=()=>{updListeLaden();updKarteZeigen();$('#updModal').classList.remove('hide')};
-$('#updGwBtn').onclick=()=>updBefehl('UPD_GW');
-$('#updVillaBtn').onclick=()=>updBefehl('UPD_VILLA');
+async function gwLesen(pfad){try{return await (await fernAnfrage('POST','/gw/'+pfad,'')).json()}catch(e){return {status:'error',message:'Gateway antwortet nicht'}}}
+// Stand direkt vom Gateway holen, damit keine alte Meldung stehen bleibt
+async function updStandLaden(){
+  if(!gwOnline())return;const j=await gwLesen('update-status');if(j.status!=='ok')return;
+  if(j.version)gwVersion=j.version;
+  if(j.laeuft&&j.ziel!=='test')updStatusText=j.text||(j.ziel+': läuft');
+  else if(updLaeuft())updStatusText=j.text&&/fertig|schon aktuell|FEHLER|kein Update aktiv/.test(j.text)?j.text:'Kein Update aktiv.';
+  if(/^Kein/.test(updStatusText))updStatusText='kein Update aktiv';
+  updKarteZeigen();
+}
+async function updAbbrechen(){
+  if(role!=='admin'){alert('Nur für Admins.');return}
+  if(!confirm('Laufendes Update abbrechen? Die alte Firmware läuft weiter.'))return;
+  const b=$('#updStop');b.disabled=true;b.textContent='Wird abgebrochen …';
+  try{
+    const j=await gwAktion('neustart','update-stop','update-stop');if(!j)return;
+    if(j.status!=='ok'){alert(/Unbekannte/.test(j.message||'')?'Das Gateway braucht dafür Firmware G1.2.4.':(j.message||'Fehler')+' – bitte in einigen Sekunden noch einmal versuchen.');return}
+    if(!j.lief)updStatusText='kein Update aktiv';
+    updKarteZeigen();setTimeout(updStandLaden,4000);
+  }finally{b.disabled=false;b.textContent='Update abbrechen'}
+}
+function pruefZeile(ok,titel,text){
+  const f=ok===true?'var(--green)':ok===false?'#ff7581':'#ffb55a',z=ok===true?'✓':ok===false?'✗':'!';
+  return '<div class="statusRow"><span><b style="color:'+f+'">'+z+'</b> '+esc(titel)+'</span><strong style="color:'+f+'">'+esc(text)+'</strong></div>';
+}
+async function updPruefen(){
+  const box=$('#updTestListe'),b=$('#updTest');b.disabled=true;let h='';
+  const zeigen=warte=>{box.innerHTML='<div class="statusCard" style="margin-top:14px">'+h+(warte?'<div class="fernNote">'+esc(warte)+'</div>':'')+'</div>'};
+  try{
+    zeigen('Prüfe Gateway …');
+    if(!gwOnline()){h+=pruefZeile(false,'Gateway','nicht erreichbar');zeigen('Gateway hat keinen Strom, kein WLAN oder kein Internet – oder dieses Handy ist nicht im Internet.');return}
+    let g=await gwLesen('update-status');
+    if(g.status!=='ok'){h+=pruefZeile(null,'Gateway','online, '+(gwVersion||'?'));zeigen(/Unbekannte/.test(g.message||'')?'Für die Prüfung braucht das Gateway Firmware G1.2.4.':(g.message||'Keine Antwort')+' – bitte noch einmal versuchen.');return}
+    h+=pruefZeile(true,'Gateway online',g.version);
+    if(g.laeuft){h+=pruefZeile(null,'Gerade aktiv',g.text||g.ziel);zeigen('Zum Prüfen erst das laufende Update abbrechen oder abwarten.');return}
+    const kb=x=>Math.round(x/1024)+' KB';
+    h+=pruefZeile(g.heap>70000&&g.block>40000?true:g.heap>50000&&g.block>20000?null:false,'Speicher Gateway',kb(g.heap)+' frei (min. '+kb(g.heap_min)+')');
+    h+=pruefZeile(g.rssi>=-72?true:g.rssi>=-82?null:false,'WLAN am Gateway',g.rssi+' dBm');
+    const fs=Math.min(g.funk_gw||0,g.funk_villa||0);
+    h+=pruefZeile(!g.villa_online?false:fs>=-80?true:null,'Funk zur Villa',g.villa_online?g.funk_gw+' / '+g.funk_villa+' dBm':'keine Verbindung');
+    zeigen('Prüfe Villa …');
+    const v=await adminPost('/info','info',{});
+    if(v.status==='ok')h+=pruefZeile(v.heap>50000?true:v.heap>30000?null:false,'Speicher Villa',kb(v.heap)+' frei (min. '+kb(v.heap_min)+')');
+    else h+=pruefZeile(false,'Villa',v.message||'antwortet nicht');
+    zeigen('Gateway testet GitHub … (bis 1 Minute)');
+    const st=await gwLesen('update-test');
+    if(st.status!=='ok'){h+=pruefZeile(false,'GitHub-Test',st.message||'nicht gestartet');zeigen('');return}
+    let t=null;for(let i=0;i<30;i++){await new Promise(x=>setTimeout(x,3000));const j=await gwLesen('update-status');if(j.status==='ok'&&j.test&&j.test.fertig){t=j.test;break}}
+    if(!t){h+=pruefZeile(false,'GitHub-Test','keine Antwort');zeigen('Internet am Gateway ist zu schwach oder unterbrochen.');return}
+    h+=pruefZeile(t.liste,'Update-Liste und Signatur',t.liste?'in Ordnung':t.fehler);
+    if(t.liste){
+      h+=pruefZeile(t.platz,'Platz für die Firmware',t.platz?'reicht':'zu klein');
+      h+=pruefZeile(t.datei?(t.kbs>=10?true:null):false,'Download-Test',t.datei?t.kbs+' KB/s':t.fehler);
+    }
+    const rot=/✗/.test(h),gelb=/>!</.test(h);
+    zeigen(rot?'Fernupdate klappt so vermutlich nicht – zuerst die roten Punkte beheben.':gelb?'Fernupdate sollte gehen, kann aber länger dauern oder abbrechen (gelbe Punkte).':'Alles in Ordnung – Fernupdate kann gestartet werden.');
+  }finally{b.disabled=false}
+}
+async function updBefehl(ziel){
+  if(role!=='admin'){alert('Nur für Admins.');return}
+  if(!confirm('Jetzt '+(ziel==='gateway'?'das Gateway':'die Villa')+' aus dem Internet aktualisieren?'))return;
+  if(/^G1\.(1\.|2\.[0-2]-)/.test(gwVersion)){updAltesGateway(ziel);return}
+  const j=await gwAktion(ziel==='gateway'?'update-gw':'update-villa','');if(!j)return;
+  if(j.status!=='ok'){updStatusText='Abgelehnt: '+(j.message||'Fehler');updKarteZeigen();return}
+  if(!updStatusText.startsWith(ziel+':')||!updLaeuft())updStatusText=ziel+': Auftrag angenommen …';
+  updKarteZeigen();
+}
+$('#updStop').onclick=updAbbrechen;$('#updTest').onclick=updPruefen;$('#updGwNeustart').onclick=()=>$('#gwNeustart').onclick();
+$('#updBtn').onclick=()=>{$('#updTestListe').innerHTML='';updListeLaden();updKarteZeigen();updStandLaden();$('#updModal').classList.remove('hide')};
+$('#updGwBtn').onclick=()=>updBefehl('gateway');
+$('#updVillaBtn').onclick=()=>updBefehl('villa');
 updListeLaden();
 
 // ---------- Auf/Zu-Verlauf (nur Admin, Villa ab V1.0.3) ----------
@@ -950,13 +1019,13 @@ $('#cfSave').onclick=async()=>{
 
 // ---------- WLAN & Heimnetz ----------
 async function gwInfo(){if(!fernClient||!fernClient.connected)return {status:'error',message:'Gateway nur über das Internet erreichbar (Broker nicht verbunden)'};try{return await (await fernAnfrage('POST','/gw/info','')).json()}catch(e){return {status:'error',message:'Gateway antwortet nicht'}}}
-async function gwAktion(aktion,d){
+async function gwAktion(aktion,d,pfad){
   if(!fernClient||!fernClient.connected){alert('Dafür muss der Fernzugriff (Broker) verbunden sein.');return null}
   const tn=randomHex(16);
   const t=await adminPost('/gw-ticket','gw-ticket',{aktion,tn,d},aktion+'|'+tn+'|'+d);
   if(t.status!=='ok'){alert(t.message||(t._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Keine Admin-Freigabe'));return null}
   const body=new URLSearchParams({tn,t:String(t.t),ticket:t.ticket,d}).toString();
-  try{return await (await fernAnfrage('POST','/gw/'+aktion,body)).json()}catch(e){return {status:'error',message:'Gateway antwortet nicht'}}
+  try{return await (await fernAnfrage('POST','/gw/'+(pfad||aktion),body)).json()}catch(e){return {status:'error',message:'Gateway antwortet nicht'}}
 }
 $('#wlanBtn').onclick=async()=>{
   oeffnen('wlanModal');$('#apSsid').value=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard';$('#apPw').value='';$('#gwPw').value='';
