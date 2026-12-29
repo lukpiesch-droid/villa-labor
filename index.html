@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" style="background:#03111d">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
@@ -9,7 +9,6 @@
 <meta name="apple-mobile-web-app-title" content="Villa Stoddard">
 <meta name="theme-color" content="#03111d">
 <link rel="apple-touch-icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="manifest" href="manifest.webmanifest">
-<script src="https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js"></script>
 <title>Villa Stoddard · Fernzugriff</title>
 <style>
 :root{--bg:#03111d;--panel:#0a1a28;--panel2:#0d2131;--line:#263b4f;--text:#f7f9fc;--muted:#91a2b5;--green:#3de37b;--blue:#2ea8ff;--orange:#ff9913;--purple:#a868ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
@@ -440,7 +439,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.6-2026-12-29';
+const WEB_VERSION='W1.1.7-2026-12-29';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -502,7 +501,25 @@ function direktHinweis(broker){
   if(broker==='Bibliothek fehlt'){if(direktTimer)clearTimeout(direktTimer);zeigen();return}
   if(!direktTimer&&!(d&&d.style.display==='block'))direktTimer=setTimeout(zeigen,8000);
 }
+// Bibliotheken erst laden, wenn die Seite schon sichtbar ist (vorher blieb sie so lange weiss)
+const skriptLauf={};
+function skriptLaden(name,quellen){
+  if(skriptLauf[name])return skriptLauf[name];
+  const eins=url=>new Promise((ok,nein)=>{const e=document.createElement('script');const t=setTimeout(()=>{e.remove();nein()},12000);
+    e.onload=()=>{clearTimeout(t);ok()};e.onerror=()=>{clearTimeout(t);e.remove();nein()};e.src=url;document.head.appendChild(e)});
+  const p=(async()=>{for(const q of quellen){try{await eins(q);return true}catch(e){}}return false})();
+  skriptLauf[name]=p;p.then(ok=>{if(!ok)delete skriptLauf[name]});return p;
+}
+const mqttLaden=()=>skriptLaden('mqtt',['mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js']);
+const qrLaden=()=>skriptLaden('qr',['qrcode.min.js','https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js']);
+let mqttNochmal=null;
 function fernVerbinden(){
+  if(fern&&typeof mqtt==='undefined'){
+    if(fernZustand.broker!=='Bibliothek fehlt')fernStatusSetzen('verbindet');
+    clearTimeout(mqttNochmal);
+    mqttLaden().then(ok=>{if(typeof mqtt!=='undefined')fernVerbinden();else{fernStatusSetzen('Bibliothek fehlt');mqttNochmal=setTimeout(fernVerbinden,5000)}});
+    return;
+  }
   if(fernClient){try{fernClient.end(true)}catch(e){}fernClient=null}
   if(!fern||typeof mqtt==='undefined'){fernStatusSetzen(typeof mqtt==='undefined'?'Bibliothek fehlt':'nicht eingerichtet');return}
   setText('#settingsBroker',fern.host.split('.')[0]+'…');
@@ -895,10 +912,21 @@ fern=fernLaden();
 if(!fern&&!ESP_SEITE&&!IN_APP)fernFormular(true,false);else if(fern)fernVerbinden();
 if(ESP_SEITE||IN_APP)setTimeout(pollStatus,200);
 fernPoll=setInterval(()=>{if(!document.hidden&&(lokalModus()||(fernClient&&fernClient.connected)))pollStatus()},FERN_STATUS_MS);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(fernClient&&!fernClient.connected)fernClient.reconnect();else pollStatus()}});
+let verstecktSeit=0;
+function wiederDa(){
+  const weg=verstecktSeit?Date.now()-verstecktSeit:0;verstecktSeit=0;
+  // Nach langer Pause friert iOS die Homescreen-Seite oft ein: frisch aus dem Zwischenspeicher starten
+  if(weg>30*60000&&'serviceWorker' in navigator&&navigator.serviceWorker.controller){location.reload();return}
+  if(fern&&(weg>60000||!fernClient))fernVerbinden();   // iOS kappt die Verbindung im Hintergrund, ohne es zu melden
+  else if(fernClient&&!fernClient.connected)fernClient.reconnect();
+  else pollStatus();
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)verstecktSeit=Date.now();else wiederDa()});
+window.addEventListener('pageshow',e=>{if(e.persisted)wiederDa()});
+if('serviceWorker' in navigator&&location.protocol==='https:'&&/\.github\.io$/.test(location.hostname)&&!IN_APP)
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
 
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
 // =====================================================================
 //  Villa Stoddard · V1.1.0 – neue Einstellungen (Web, App und 192.168.4.1)
@@ -911,7 +939,7 @@ function fmtZeit(t){if(!t)return '–';const d=new Date(t*1000);return d.toLocal
 function oeffnen(id){$('#'+id).classList.remove('hide')}
 function zu(id){$('#'+id).classList.add('hide')}
 function einheitAus(sek){if(!sek)return [0,60];if(sek%86400===0)return [sek/86400,86400];if(sek%3600===0)return [sek/3600,3600];return [Math.round(sek/60),60]}
-function qrZeigen(box,text){box.innerHTML='';if(typeof QRCode==='undefined'){box.textContent='QR-Code braucht Internet';box.style.color='#000';return}new QRCode(box,{text,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}
+function qrZeigen(box,text){box.innerHTML='';if(typeof QRCode==='undefined'){box.textContent='QR-Code wird geladen …';box.style.color='#000';qrLaden().then(()=>{if(typeof QRCode!=='undefined')qrZeigen(box,text);else box.textContent='QR-Code braucht Internet'});return}new QRCode(box,{text,width:220,height:220,correctLevel:QRCode.CorrectLevel.M})}
 async function teilen(text,titel){if(IN_APP&&VillaApp.teilen){VillaApp.teilen(text);return}if(navigator.share){try{await navigator.share({title:titel,text});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(text);alert('Kopiert.')}catch(e){prompt('Kopieren:',text)}}
 
 // ---------- Bedienung (pro Handy) ----------
