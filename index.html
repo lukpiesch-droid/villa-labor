@@ -440,7 +440,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.5-2026-12-28';
+const WEB_VERSION='W1.1.6-2026-12-29';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -524,7 +524,7 @@ function fernVerbinden(){
     if(thema===b+'/gateway'){fernZustand.gateway=text.trim()==='online';renderStatus(lastStatus);return}
     if(thema===b+'/aktor'){fernZustand.villa=text.trim()==='online';renderStatus(lastStatus);return}
     if(thema===b+'/log'){meldungenUebernehmen(text);return}
-    if(thema===b+'/update'){updStatusText=text;updKarteZeigen();return}
+    if(thema===b+'/update'){updStatusText=text;updKarteZeigen();updStopPruefen();return}
     if(thema===b+'/info'){const gv=/(?:^|\s)gw=(\S+)/.exec(text);if(gv){gwVersion=gv[1];updKarteZeigen()}const r=/rssi=(-?\d+)/.exec(text),k=/kanal=(\d+)/.exec(text);fernZustand.wlanRssi=r?Number(r[1]):0;fernZustand.wlanKanal=k?Number(k[1]):0;renderStatus(lastStatus);return}
     if(thema===b+'/funk'){const g=/gw=(-?\d+)/.exec(text),v=/villa=(-?\d+)/.exec(text);fernZustand.funkGw=g?Number(g[1]):0;fernZustand.funkVilla=v?Number(v[1]):0;renderStatus(lastStatus);return}
     if(thema!==b+'/ergebnis')return;
@@ -644,9 +644,27 @@ async function updStandLaden(){
   if(/^Kein/.test(updStatusText))updStatusText='kein Update aktiv';
   updKarteZeigen();
 }
+// Ab G1.2.7 ist das Gateway beim Laden vom Broker getrennt und meldet sich nur zwischen den Stuecken.
+// Der Abbruch geht deshalb genau dann raus, wenn eine Fortschrittsmeldung kommt.
+let updStopWunsch=false,updStopLaeuft=false;
+function updStopKnopf(){const b=$('#updStop');b.disabled=updStopWunsch;b.textContent=updStopWunsch?'Wird beim nächsten Schritt abgebrochen …':'Update abbrechen'}
+async function updStopPruefen(){
+  if(!updStopWunsch)return;
+  if(!updLaeuft()){updStopWunsch=false;updStopKnopf();return}
+  if(updStopLaeuft)return;updStopLaeuft=true;
+  try{
+    for(const [n,o] of [...fernOffen]){clearTimeout(o.timer);fernOffen.delete(n);o.fertig(504,JSON.stringify({status:'error',message:'Keine Antwort'}))}
+    const tn=randomHex(16),d='update-stop',t=await adminPost('/gw-ticket','gw-ticket',{aktion:'neustart',tn,d},'neustart|'+tn+'|'+d);
+    if(t.status!=='ok')return;
+    const body=new URLSearchParams({tn,t:String(t.t),ticket:t.ticket,d}).toString();
+    const j=await (await fernAnfrage('POST','/gw/update-stop',body)).json();
+    if(j.status==='ok'){updStopWunsch=false;updStopKnopf();if(!j.lief)updStatusText='kein Update aktiv';updKarteZeigen();setTimeout(updStandLaden,6000)}
+  }catch(e){}finally{updStopLaeuft=false}
+}
 async function updAbbrechen(){
   if(role!=='admin'){alert('Nur für Admins.');return}
   if(!confirm('Laufendes Update abbrechen? Die alte Firmware läuft weiter.'))return;
+  if(!/^G1\.2\.[0-6]-/.test(gwVersion)){updStopWunsch=true;updStopKnopf();updStopPruefen();setTimeout(()=>{if(updStopWunsch){updStopWunsch=false;updStopKnopf();alert('Das Gateway hat den Abbruch nicht angenommen. Bitte noch einmal versuchen.')}},90000);return}
   const b=$('#updStop');b.disabled=true;b.textContent='Wird abgebrochen …';
   try{
     const j=await gwAktion('neustart','update-stop','update-stop');if(!j)return;
