@@ -49,7 +49,7 @@
     <div class="onlineBox"><div class="onlineNum" id="onlineCount">0</div><div class="onlineWord">online</div></div>
   </section>
 </main>
-<div class="login" id="login"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Villa Stoddard</h1><p>Einmal mit Admin- oder Gast-PIN anmelden. Die PIN wird dabei nicht übertragen. Danach wird dieses iPhone/iPad automatisch wiedererkannt.</p><input class="field" id="deviceName" maxlength="32" placeholder="Dein Name (Pflicht), z. B. Lukas iPhone" autocomplete="name"><input class="field" id="pin" inputmode="numeric" maxlength="12" placeholder="PIN oder Gast-Code" type="password" autocomplete="current-password"><div class="err" id="loginErr"></div><button class="loginBtn" id="loginBtn">Anmelden</button><div class="codeBox"><h2>Einmal-Code</h2><p>Du hast einen Besucher-Code bekommen? Hier eingeben, das Tor öffnet einmal und schließt danach automatisch.</p><input class="field" id="oneCode" inputmode="numeric" maxlength="10" placeholder="10-stelliger Code" autocomplete="one-time-code"><div class="err" id="codeMsg"></div><button class="loginBtn codeBtn" id="codeBtn">Tor öffnen</button></div></div></div>
+<div class="login" id="login"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Villa Stoddard</h1><p>Einmal mit Admin- oder Gast-PIN anmelden. Die PIN wird dabei nicht übertragen. Danach wird dieses iPhone/iPad automatisch wiedererkannt.</p><input class="field" id="deviceName" maxlength="32" placeholder="Dein Name (Pflicht), z. B. Lukas iPhone" autocomplete="name"><input class="field" id="pin" inputmode="numeric" maxlength="12" placeholder="PIN oder Gast-Code" type="password" autocomplete="current-password"><div class="err" id="loginErr"></div><button class="loginBtn" id="loginBtn">Anmelden</button><button class="secondaryBtn hide" id="loginNotfall" style="width:100%;margin-top:10px;color:#ff7581">Anmeldung klappt nicht? Villa Notfall-Neustart</button><div class="codeBox"><h2>Einmal-Code</h2><p>Du hast einen Besucher-Code bekommen? Hier eingeben, das Tor öffnet einmal und schließt danach automatisch.</p><input class="field" id="oneCode" inputmode="numeric" maxlength="10" placeholder="10-stelliger Code" autocomplete="one-time-code"><div class="err" id="codeMsg"></div><button class="loginBtn codeBtn" id="codeBtn">Tor öffnen</button></div></div></div>
 <section class="settings hide" id="settings"><div class="settingsInner">
   <div class="settingsTop"><button class="back" id="backSettings" aria-label="Zurück">‹</button><div class="settingsTitle">Einstellungen</div><div class="smallGear">⚙</div></div>
   <div class="sectionTitle">BENUTZER</div>
@@ -211,7 +211,7 @@
 <div class="modalActions"><button class="secondaryBtn" id="fernLinkBtn">Link + QR zeigen</button><button class="primaryBtn" id="fernTeilen">Teilen</button></div></div>
 <div class="modalActions"><button class="secondaryBtn" data-close="fernModal">Schließen</button></div></div></div>
 <div class="modal hide" id="sysModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Neustart &amp; Werkseinstellungen</div><button class="closeX" data-close="sysModal">×</button></div>
-<div class="modalActions"><button class="secondaryBtn" id="villaNeustart">Villa neu starten</button><button class="secondaryBtn" id="gwNeustart">Gateway neu starten</button></div>
+<div class="modalActions"><button class="secondaryBtn" id="villaNeustart">Villa neu starten</button><button class="secondaryBtn" id="gwNeustart">Gateway neu starten</button></div><div class="modalActions"><button class="secondaryBtn" id="villaNotfall" style="color:#ff7581">Villa Notfall-Neustart</button></div><div class="fernNote">Notfall-Neustart: wenn die Villa nicht mehr richtig antwortet, z. B. weil ihr Speicher voll ist.</div>
 <div class="winBox"><div class="winTitle" style="color:#ff7581">Villa auf Werkseinstellungen</div><div class="fernNote">Löscht alle Handys, PINs (zurück auf Standard), Einmal-Codes, Verlauf und Einstellungen. Funk-Schlüssel bleiben. Zum Bestätigen RESET eintippen.</div><input class="field" id="resetText" placeholder="RESET" autocapitalize="characters"><button class="secondaryBtn" id="resetBtn" style="width:100%;color:#ff7581">Werkseinstellungen</button></div>
 <div class="modalActions"><button class="primaryBtn" data-close="sysModal">Schließen</button></div></div></div>
 <div class="modal hide" id="infoModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Info</div><button class="closeX" data-close="infoModal">×</button></div><div id="infoListe"><div class="modalText">Lade …</div></div>
@@ -439,7 +439,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.7-2026-12-29';
+const WEB_VERSION='W1.1.8-2026-12-29';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -713,6 +713,8 @@ async function updPruefen(){
     const v=await adminPost('/info','info',{});
     if(v.status==='ok')h+=pruefZeile(v.heap>50000?true:v.heap>30000?null:false,'Speicher Villa',kb(v.heap)+' frei (min. '+kb(v.heap_min)+')');
     else h+=pruefZeile(false,'Villa',v.message||'antwortet nicht');
+    if(v.probe)h+=pruefZeile(null,'Firmware Villa','läuft auf Probe – 1 Minute warten');
+    if(v.zurueck)h+=pruefZeile(null,'Update verworfen',v.zurueck+' – alte Version läuft weiter');
     zeigen('Gateway testet GitHub … (bis 1 Minute)');
     const st=await gwLesen('update-test');
     if(st.status!=='ok'){h+=pruefZeile(false,'GitHub-Test',st.message||'nicht gestartet');zeigen('');return}
@@ -1177,7 +1179,17 @@ $('#updDateiBtn').onclick=async()=>{
 
 // ---------- Neustart & Werkseinstellungen ----------
 $('#sysBtn').onclick=()=>{$('#resetText').value='';oeffnen('sysModal')};
-$('#villaNeustart').onclick=async()=>{if(!confirm('Villa jetzt neu starten?'))return;const j=await adminPost('/restart','restart',{});alert(j.status==='ok'?'Villa startet neu (ca. 15 s).':(j.message||(j._http===404?'Die Villa braucht dafür Firmware V1.1.0.':'Fehler')))};
+// Notfall-Neustart (Villa ab V1.1.6): braucht keine Sitzung, nur den gespeicherten Schluessel dieses Admin-Handys
+async function villaNotfallSenden(){
+  const id=identity();if(!id){alert('Dieses Handy ist nicht angemeldet.');return}
+  const t=String(Math.floor(Date.now()/1000)),sig=hmac(id.secret,'notstart|'+id.deviceId+'|'+t);
+  let j;try{const a=await fetch('/restart',{method:'POST',body:'not=1&id='+id.deviceId+'&t='+t+'&sig='+sig,headers:{'Content-Type':'application/x-www-form-urlencoded'}});j=await a.json()}catch(e){j={status:'error',message:'Keine Antwort von der Villa.'}}
+  alert(j.status==='ok'?'Villa startet neu (ca. 15 s).':/^Nur Administrator/.test(j.message||'')?'Die Villa braucht dafür Firmware V1.1.6.':(j.message||'Fehler'));
+}
+$('#villaNotfall').onclick=$('#loginNotfall').onclick=()=>{if(confirm('Villa jetzt per Notfall-Neustart neu starten?'))villaNotfallSenden()};
+$('#villaNeustart').onclick=async()=>{if(!confirm('Villa jetzt neu starten?'))return;const j=await adminPost('/restart','restart',{});if(j.status==='ok'){alert('Villa startet neu (ca. 15 s).');return}if(confirm((j.message||'Die Villa antwortet nicht.')+'\n\nNotfall-Neustart versuchen?'))villaNotfallSenden()};
+function rolleMerken(){try{if(role)localStorage.setItem('villaRolle',role);$('#loginNotfall').classList.toggle('hide',!(identity()&&localStorage.getItem('villaRolle')==='admin'))}catch(e){}}
+applyRole=(alt=>function(){alt();rolleMerken()})(applyRole);rolleMerken();
 $('#resetBtn').onclick=async()=>{if($('#resetText').value.trim()!=='RESET'){alert('Bitte RESET eintippen.');return}if(!confirm('Wirklich ALLES in der Villa zurücksetzen?'))return;const j=await adminPost('/factory-reset','factory-reset',{confirm:'RESET'},'RESET');if(j.status!=='ok'){alert(j.message||'Fehler');return}alert('Villa wird zurückgesetzt und startet neu. Danach mit den Standard-PINs neu anmelden.');localStorage.removeItem('villaLaborWebIdentity');location.reload()};
 
 // ---------- Info ----------
@@ -1186,7 +1198,7 @@ $('#infoBtn').onclick=async()=>{
   let h='<div class="statusCard">'+zeile('Webseite',WEB_VERSION)+(IN_APP?zeile('App',VillaApp.version()):'')+zeile('Verbindung',lokalModus()?'WLAN direkt':'Internet (Broker)')+zeile('Villa-Firmware',villaVersion||'–')+zeile('Gateway-Firmware',gwVersion||'–')+'</div>';
   if(role==='admin'){
     const v=await adminPost('/info','info',{});
-    if(v.status==='ok')h+='<div class="statusCard detailsCard">'+zeile('Villa läuft seit',fmtDauer(v.uptime_s))+zeile('Letzter Start',v.reset)+zeile('Uhr',v.time_valid?v.clock:'nicht gestellt')+zeile('Freier Speicher',Math.round(v.heap/1024)+' KB (min. '+Math.round(v.heap_min/1024)+' KB)')+zeile('Firmware-Größe',Math.round(v.sketch/1024)+' KB · frei '+Math.round(v.sketch_frei/1024)+' KB')+zeile('WLAN',v.ssid+' · '+v.clients+' verbunden')+zeile('Gespeicherte Handys',String(v.devices))+zeile('MAC (WLAN)',v.ap_mac)+zeile('MAC (Funk)',v.sta_mac)+zeile('Chip',v.chip)+'</div>';
+    if(v.status==='ok')h+='<div class="statusCard detailsCard">'+zeile('Villa läuft seit',fmtDauer(v.uptime_s))+zeile('Letzter Start',v.art||v.reset)+(v.probe?zeile('Firmware','läuft auf Probe (ca. 1 min)'):'')+(v.zurueck?zeile('Update verworfen',v.zurueck):'')+zeile('Uhr',v.time_valid?v.clock:'nicht gestellt')+zeile('Freier Speicher',Math.round(v.heap/1024)+' KB (min. '+Math.round(v.heap_min/1024)+' KB)')+zeile('Firmware-Größe',Math.round(v.sketch/1024)+' KB · frei '+Math.round(v.sketch_frei/1024)+' KB')+zeile('WLAN',v.ssid+' · '+v.clients+' verbunden')+zeile('Gespeicherte Handys',String(v.devices))+zeile('MAC (WLAN)',v.ap_mac)+zeile('MAC (Funk)',v.sta_mac)+zeile('Chip',v.chip)+'</div>';
     const g=await gwInfo();
     if(g.status==='ok')h+='<div class="statusCard detailsCard">'+zeile('Gateway läuft seit',fmtDauer(g.uptime_s))+zeile('Letzter Start',g.reset)+zeile('Heim-WLAN',g.wlan+' · '+g.rssi+' dBm')+zeile('IP',g.ip)+zeile('Freier Speicher',Math.round(g.heap/1024)+' KB')+zeile('MAC (Funk)',g.funk_mac)+'</div>';
   }
