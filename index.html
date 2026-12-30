@@ -96,7 +96,7 @@
 
 <div class="modal hide" id="devicesModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Geräte, Rechte &amp; Zeiten</div><button class="closeX" data-close="devicesModal">×</button></div><div class="modalText">Unter „Ändern“ stellst du Name, Rolle, Zeiten, Fernzugriff und Automatik des Geräts ein.</div><div id="rightsClock" class="fernNote" style="margin:-8px 0 14px"></div><div class="deviceList" id="deviceList"><div class="modalText">Lade Geräte …</div></div><div class="modalActions"><button class="secondaryBtn" id="revokeOthersBtn" style="color:#ff7581">Alle anderen abmelden</button><button class="secondaryBtn" data-close="devicesModal">Schließen</button></div></div></div>
 
-<div class="modal hide" id="codesModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Einmal-Codes</div><button class="closeX" data-close="codesModal">×</button></div><div class="modalText">Jeder Code gilt für genau eine Anmeldung. Der Besucher gibt ihn auf der Anmeldeseite ein.</div>
+<div class="modal hide" id="codesModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Einmal-Codes</div><button class="closeX" data-close="codesModal">×</button></div><div class="modalText">Jeder Code gilt für genau eine Anmeldung. Mit „Link teilen“ meldet sich der Besucher von überall an. Der Link enthält auch den Internet-Zugang, gib ihn nur dem Besucher selbst.</div>
 <div class="winBox"><label class="formLabel" for="ncName" style="margin-top:0">Name des Benutzers</label><input class="field" id="ncName" maxlength="28" autocomplete="off" placeholder="z. B. Lukas oder Johanna"><div class="fernNote" style="margin:8px 0 14px">So heißt das Handy nach der Anmeldung automatisch. Leer: Der Besucher gibt seinen Namen selbst ein.</div><div class="winTitle">Der Zugang gilt</div>
 <div class="artRow" id="ncArt"><button class="dayBtn on" data-art="1">Dauer</button><button class="dayBtn" data-art="2">Von – bis</button><button class="dayBtn" data-art="3">Dauerhaft</button></div>
 <div id="ncF1"><div class="dauerRow"><div><div class="winTitle">Stunden</div><input class="field" id="ncStd" inputmode="numeric" maxlength="7" value="2"></div><b>:</b><div><div class="winTitle">Minuten</div><input class="field" id="ncMin" inputmode="numeric" maxlength="2" value="00"></div></div></div>
@@ -322,7 +322,7 @@ function renderStatus(s){
 function sperrText(j){const t=Date.now()/1000;if(j.von&&j.von>t)return 'Angemeldet. Dein Zugang gilt ab '+fmtZeit(j.von)+(j.ablauf?' bis '+fmtZeit(j.ablauf):'')+'.';if(j.ablauf&&j.ablauf<t)return 'Dein Zugang ist seit '+fmtZeit(j.ablauf)+' abgelaufen. Mit einem neuen Einmal-Code kannst du dich wieder anmelden.';return j.message||'Kein Zugang'}
 async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)return false;loginBusy=true;try{let nonce=randomHex(16),proof=hmac(id.secret,'device-login|'+id.deviceId+'|'+nonce),j=await post('/device-login',{device_id:id.deviceId,nonce,proof});if(j.status==='ok'){token=j.token;role=j.role;authEsp=currentEsp;applyRole();$('#login').classList.add('hide');setText('#settingsName',id.name||'iPhone/iPad');return true}token='';authEsp=0;$('#login').classList.remove('hide');if(j.blocked)setText('#loginErr',j.pending?'Wartet auf Freigabe durch den Admin …':sperrText(j));return false}catch(e){return false}finally{loginBusy=false}}
 async function loginChallenge(){let r=await fetch('/login-challenge',{cache:'no-store'}),j={};try{j=await r.json()}catch(e){};j._http=r.status;if(!r.ok||j.status!=='ok')throw new Error(j.message||'Login-Challenge nicht verfügbar');return j}
-async function manualLogin(){let pin=$('#pin').value.trim(),name=$('#deviceName').value.trim();if(name.length<2&&!/^\d{10}$/.test(pin)){setText('#loginErr','Bitte deinen Namen eingeben.');return}if(!/^\d{4,12}$/.test(pin)){setText('#loginErr','Bitte eine gültige numerische PIN eingeben.');return}setText('#loginErr','');$('#loginBtn').disabled=true;let id=identity();if(!id)id={deviceId:randomHex(16),secret:randomHex(32),name};else id.name=name;try{let c=await loginChallenge(),pinKey=sha(pin),ver=String(c.pin_version),wrapKey=hmac(pinKey,'device-secret-wrap|'+c.challenge+'|'+id.deviceId+'|'+ver),wrapped=xorHex(id.secret,wrapKey),canonical='pin-login-v2|'+c.challenge+'|'+id.deviceId+'|'+wrapped+'|'+ver,proof=hmac(pinKey,canonical),j=await post('/login',{challenge:c.challenge,pin_version:ver,proof,wrapped_secret:wrapped,device_id:id.deviceId,device_name:name});if(j.name)id.name=j.name;if(j.status!=='ok'){if(j.blocked)saveIdentity(id);throw new Error(j.pending?'Angemeldet – wartet auf Freigabe durch den Admin. Danach öffnet sich die Seite automatisch.':j.blocked?sperrText(j):(j.message||'Anmeldung fehlgeschlagen'))}saveIdentity(id);token=j.token;role=j.role;authEsp=currentEsp;applyRole();setText('#settingsName',id.name);$('#deviceName').value=id.name||'';$('#login').classList.add('hide');$('#pin').value=''}catch(e){setText('#loginErr',e.message||'Keine Verbindung zur Villa.')}finally{$('#loginBtn').disabled=false}}
+async function manualLogin(){let pin=$('#pin').value.trim(),name=$('#deviceName').value.trim();if(name.length<2&&!/^\d{10}$/.test(pin)){setText('#loginErr','Bitte deinen Namen eingeben.');return}if(!/^\d{4,12}$/.test(pin)){setText('#loginErr','Bitte eine gültige numerische PIN eingeben.');return}setText('#loginErr','');$('#loginBtn').disabled=true;let id=identity();if(!id)id={deviceId:randomHex(16),secret:randomHex(32),name};else id.name=name;try{let c=await loginChallenge(),pinKey=sha(pin),ver=String(c.pin_version),wrapKey=hmac(pinKey,'device-secret-wrap|'+c.challenge+'|'+id.deviceId+'|'+ver),wrapped=xorHex(id.secret,wrapKey),canonical='pin-login-v2|'+c.challenge+'|'+id.deviceId+'|'+wrapped+'|'+ver,proof=hmac(pinKey,canonical),neu=!identity(),j;if(neu)saveIdentity(id);j=await post('/login',{challenge:c.challenge,pin_version:ver,proof,wrapped_secret:wrapped,device_id:id.deviceId,device_name:name});if(j._http===504&&await autoLogin()){$('#pin').value='';return}if(j.name)id.name=j.name;if(j.status!=='ok'){if(neu&&!j.blocked&&j._http!==504)localStorage.removeItem('villaLaborWebIdentity');if(j.blocked)saveIdentity(id);throw new Error(j.pending?'Angemeldet – wartet auf Freigabe durch den Admin. Danach öffnet sich die Seite automatisch.':j.blocked?sperrText(j):pin.length===10&&j.message==='Falsche PIN'?'Dieser Einmal-Code ist ungültig oder schon benutzt.':(j.message||'Anmeldung fehlgeschlagen'))}saveIdentity(id);token=j.token;role=j.role;authEsp=currentEsp;applyRole();setText('#settingsName',id.name);$('#deviceName').value=id.name||'';$('#login').classList.add('hide');$('#pin').value=''}catch(e){setText('#loginErr',e.message||'Keine Verbindung zur Villa.')}finally{$('#loginBtn').disabled=false}}
 async function ensureAuth(){if(token&&authEsp===currentEsp)return true;return await autoLogin()}
 async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;btn.classList.add('busy');try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});if(j._http===401){token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');btn.classList.remove('busy');btn.classList.add('ok');if(window.bedRueckmeldung)bedRueckmeldung(180);setTimeout(()=>btn.classList.remove('ok'),650)}catch(e){btn.classList.remove('busy');alert(e.message||'Tor konnte nicht geschaltet werden.')}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
@@ -384,7 +384,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.10-2026-12-30';
+const WEB_VERSION='W1.1.11-2026-12-30';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -399,7 +399,7 @@ function fernLaden(){
   try{const a=JSON.parse(localStorage.getItem(FERN_ALT)||'null');if(fernVollstaendig(a)){const c={host:a.host,port:Number(a.port)||8084,benutzer:a.benutzer,passwort:a.passwort,basis:a.basis,schluessel:a.schluessel};fernSpeichern(c);return c}}catch(e){}
   return null;
 }
-function fernSpeichern(c){try{localStorage.setItem(FERN_SPEICHER,JSON.stringify(c))}catch(e){}}
+function fernSpeichern(c){try{const {code,codeName,...rest}=c;localStorage.setItem(FERN_SPEICHER,JSON.stringify(rest))}catch(e){}}
 function b64urlZuText(b){const s=atob(b.replace(/-/g,'+').replace(/_/g,'/'));return new TextDecoder().decode(Uint8Array.from(s,ch=>ch.charCodeAt(0)))}
 function textZuB64url(t){let s='';new TextEncoder().encode(t).forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function fernAusText(t){
@@ -414,16 +414,34 @@ function fernAusLink(){
   const link=location.origin+location.pathname+location.hash;
   const c=fernAusText(location.hash);if(c)fernSpeichern(c);
   history.replaceState(null,'',location.pathname+location.search);
-  if(c&&istIos()&&!istHomeApp())setTimeout(()=>iosHomeHinweis(link),300);
+  const ios=istIos()&&!istHomeApp();
+  if(c&&ios)setTimeout(()=>iosHomeHinweis(link,c),300);else if(c)setTimeout(()=>codeAusLink(c),0);
 }
-function iosHomeHinweis(link){
+// Einmal-Code aus dem Link: warten, bis die Villa erreichbar ist, dann genau einmal anmelden
+let linkCodeTimer=null;
+function codeAusLink(c){
+  const code=String((c&&c.code)||'');if(!/^\d{10}$/.test(code))return;
+  const mitName=!!c.codeName,start=Date.now();$('#pin').value=code;if(mitName)$('#deviceName').value=String(c.codeName).slice(0,28);
+  setText('#loginErr',mitName?'Verbindung zur Villa wird aufgebaut …':'Bitte noch deinen Namen eingeben, dann „Anmelden“.');
+  if(linkCodeTimer)clearInterval(linkCodeTimer);
+  linkCodeTimer=setInterval(async()=>{
+    if(token){clearInterval(linkCodeTimer);$('#pin').value='';return}
+    if(Date.now()-start>120000){clearInterval(linkCodeTimer);if(mitName)setText('#loginErr','Villa nicht erreichbar. Bitte später noch einmal auf „Anmelden“ tippen.');return}
+    if(!currentEsp||loginBusy||$('#loginBtn').disabled)return;
+    clearInterval(linkCodeTimer);
+    if(identity()&&await autoLogin()){$('#pin').value='';setText('#loginErr','');return}   // Link zum zweiten Mal geoeffnet
+    if(mitName)manualLogin();else setText('#loginErr','Bitte noch deinen Namen eingeben, dann „Anmelden“.');
+  },700);
+}
+function iosHomeHinweis(link,c){
   const d=document.createElement('div');d.className='modal';d.style.alignItems='center';
   d.innerHTML='<div class="modalCard" style="padding:20px"><h2 style="margin:0 0 10px">iPhone: Home-Bildschirm</h2>'+
   '<p style="margin:0 0 10px;line-height:1.45">Der Fernzugriff ist jetzt in Safari eingerichtet. Das Symbol auf dem Home-Bildschirm hat aber einen <b>eigenen Speicher</b> und kennt den Zugang noch nicht.</p>'+
   '<p style="margin:0 0 14px;line-height:1.45">1. Unten auf <b>Link kopieren</b> tippen.<br>2. Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen (falls noch nicht geschehen).<br>3. Villa Stoddard vom Home-Bildschirm öffnen und dort <b>„Link aus Zwischenablage einfügen“</b> tippen.</p>'+
-  '<button class="loginBtn" id="iosKopie" style="width:100%">Link kopieren</button><button class="secondaryBtn" id="iosOk" style="width:100%;margin-top:10px">Schließen</button></div>';
+  (c&&c.code?'<p style="margin:0 0 14px;line-height:1.45;color:#ffb55a">Dein Einmal-Code gilt nur für eine Anmeldung. Entscheide dich deshalb: Home-Bildschirm <b>oder</b> hier in Safari.</p>':'')+
+  '<button class="loginBtn" id="iosKopie" style="width:100%">Link kopieren</button><button class="secondaryBtn" id="iosOk" style="width:100%;margin-top:10px">'+(c&&c.code?'Hier in Safari anmelden':'Schließen')+'</button></div>';
   document.body.appendChild(d);
-  d.querySelector('#iosOk').onclick=()=>d.remove();
+  d.querySelector('#iosOk').onclick=()=>{d.remove();codeAusLink(c)};
   d.querySelector('#iosKopie').onclick=async e=>{let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(x){}
     if(!ok){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(x){}t.remove()}
     e.target.textContent=ok?'Kopiert ✓':'Kopieren nicht möglich';};
@@ -553,7 +571,7 @@ $('#fSave').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){se
 $('#fLink').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Erst alle Felder ausfüllen.');return}const t=$('#fLinkText');t.value=location.origin+location.pathname+'#einrichtung='+textZuB64url(JSON.stringify(c));t.style.display='block';t.focus();t.select()};
 $('#fClose').onclick=()=>$('#fern').classList.add('hide');
 function fernAusEinfuegen(t){const c=fernAusText(t);if(!c){setText('#fErr','Kein gültiger Einrichtungs-Link.');return false}
-  fern=c;fernSpeichern(c);$('#fEinr').value='';setText('#fErr','');$('#fern').classList.add('hide');fernVerbinden();return true}
+  fern=c;fernSpeichern(c);$('#fEinr').value='';setText('#fErr','');$('#fern').classList.add('hide');fernVerbinden();codeAusLink(c);return true}
 $('#fEinr').addEventListener('input',()=>{const v=$('#fEinr').value;if(/einrichtung=/.test(v))fernAusEinfuegen(v)});
 $('#fEinfuegen').onclick=async()=>{const v=$('#fEinr').value;if(v.trim()){fernAusEinfuegen(v);return}
   let t='';try{t=await navigator.clipboard.readText()}catch(e){}
@@ -954,6 +972,10 @@ function codeShareText(c){
   const wlan=(lastStatus&&lastStatus.trigger_ssid)||'Villa Stoddard';
   return (c.name?'Hallo '+c.name+'!\n':'')+'Dein Einmal-Code für das Tor Villa Stoddard: '+c.c+'\n'+codeWann(c)+'\n\n1. Mit dem WLAN "'+wlan+'" verbinden\n2. Im Browser http://192.168.4.1 öffnen\n3. '+(c.name?'Nur den Code eingeben, dann „Anmelden“. Dein Name ist schon hinterlegt.':'Deinen Namen und den Code eingeben, dann „Anmelden“')+'\n\nDer Code gilt nur für eine Anmeldung. Danach ist dein Handy gespeichert.';
 }
+function codeLinkText(c){
+  const f=fern||fernLaden(),link=GITHUB_BASIS+'#einrichtung='+textZuB64url(JSON.stringify({...f,code:c.c,codeName:c.name||''}));
+  return (c.name?'Hallo '+c.name+'!\n':'')+'Dein Zugang zum Tor Villa Stoddard. '+codeWann(c)+'.\n\n'+(c.name?'Link öffnen, die Anmeldung läuft von selbst:':'Link öffnen und deinen Namen eingeben:')+'\n'+link+'\n\nEinmal-Code, falls danach gefragt wird: '+c.c+'\nDer Link gilt für eine Anmeldung. Bitte nicht weitergeben.';
+}
 function ncSek(){const h=$('#ncStd').value.trim(),m=$('#ncMin').value.trim();return /^\d{0,4}$/.test(h)&&/^\d{0,2}$/.test(m)&&(h||m)&&Number(m)<60?Number(h)*3600+Number(m)*60:-1}
 function ncZeit(id){const t=new Date($(id).value).getTime();return isNaN(t)?0:Math.floor(t/1000)}
 function lokalZeit(d){const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())}
@@ -974,7 +996,8 @@ $('#ncStd').oninput=()=>{const m=/^(\d{1,4})\s*[:.,h]\s*(\d{0,2})/.exec($('#ncSt
 ['#ncMin','#ncVon','#ncBis'].forEach(x=>$(x).oninput=ncAnzeigen);
 function renderCodes(j){
   const l=(j.codes||[]).slice().sort((a,b)=>(b.c===j.neu)-(a.c===j.neu)),box=$('#codeGroups');$('#codesAlle').classList.toggle('hide',l.length<2);
-  box.innerHTML=l.length?l.map((c,i)=>'<div class="codeRow'+(c.c===j.neu?' neu':'')+'"><div class="codeNr">'+esc(c.c)+'</div>'+(c.name?'<div class="geraetName" style="margin-top:6px">'+esc(c.name)+'</div>':'')+'<div class="codeWann">'+esc(codeWann(c))+'</div><div class="zweiKnopf"><button class="smallBtn" data-teil="'+i+'">Teilen</button><button class="smallBtn danger" data-weg="'+i+'">Löschen</button></div></div>').join(''):'<div class="modalText" style="margin-top:8px">Keine offenen Codes.</div>';
+  box.innerHTML=l.length?l.map((c,i)=>'<div class="codeRow'+(c.c===j.neu?' neu':'')+'"><div class="codeNr">'+esc(c.c)+'</div>'+(c.name?'<div class="geraetName" style="margin-top:6px">'+esc(c.name)+'</div>':'')+'<div class="codeWann">'+esc(codeWann(c))+'</div><button class="primaryBtn" data-link="'+i+'" style="width:100%;margin-bottom:8px">Link teilen (geht von überall)</button><div class="zweiKnopf"><button class="smallBtn" data-teil="'+i+'">Nur fürs Villa-WLAN</button><button class="smallBtn danger" data-weg="'+i+'">Löschen</button></div></div>').join(''):'<div class="modalText" style="margin-top:8px">Keine offenen Codes.</div>';
+  $$('#codeGroups [data-link]').forEach(b=>b.onclick=()=>{if(!(fern||fernLaden())){alert('Dafür muss auf diesem Handy der Fernzugriff eingerichtet sein. Öffne die Webseite oder App mit deinem Einrichtungs-Link.');return}shareCode(codeLinkText(l[Number(b.dataset.link)]))});
   $$('#codeGroups [data-teil]').forEach(b=>b.onclick=()=>shareCode(codeShareText(l[Number(b.dataset.teil)])));
   $$('#codeGroups [data-weg]').forEach(b=>b.onclick=()=>codeWeg(l[Number(b.dataset.weg)].c));
 }
