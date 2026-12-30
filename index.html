@@ -8,7 +8,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Villa Stoddard">
 <meta name="theme-color" content="#03111d">
-<link rel="apple-touch-icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg"><link rel="icon" href="https://lukpiesch-droid.github.io/tor/icon.jpg">
+<script>/* iPhone: ohne Manifest merkt sich das Symbol auf dem Home-Bildschirm die ganze Adresse samt Einrichtungs-Link */
+if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)))document.write('<link rel="manifest" href="manifest.webmanifest">');</script>
 <title>Villa Stoddard · Fernzugriff</title>
 <style>
 :root{--bg:#03111d;--panel:#0a1a28;--panel2:#0d2131;--line:#263b4f;--text:#f7f9fc;--muted:#91a2b5;--green:#3de37b;--blue:#2ea8ff;--orange:#ff9913;--purple:#a868ff;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif;color:var(--text);background:var(--bg)}
@@ -109,17 +111,18 @@
   <div class="modal hide" id="pinsModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">PINs ändern</div><button class="closeX" data-close="pinsModal">×</button></div><label class="checkRow"><input type="checkbox" id="gaesteFreigabe"> Neue Gäste erst nach Freigabe durch einen Admin</label><div class="fernNote">Wird sofort gespeichert. Neue Gäste erscheinen dann unter „Angemeldete Geräte“ zum Freigeben.</div>
 <div class="modalText" style="margin-top:14px">Neue Gast- und/oder Admin-PIN festlegen.</div><label class="formLabel" for="currentAdminPin">Aktuelle Admin-PIN</label><input class="field" id="currentAdminPin" inputmode="numeric" type="password" maxlength="12" placeholder="Aktuelle Admin-PIN"><label class="formLabel" for="newGuestPin">Neue Gast-PIN</label><input class="field" id="newGuestPin" inputmode="numeric" type="password" maxlength="12" placeholder="Leer lassen = unverändert"><label class="formLabel" for="newAdminPin">Neue Admin-PIN</label><input class="field" id="newAdminPin" inputmode="numeric" type="password" maxlength="12" placeholder="Leer lassen = unverändert"><label class="formLabel" for="newAdminPin2">Neue Admin-PIN wiederholen</label><input class="field" id="newAdminPin2" inputmode="numeric" type="password" maxlength="12" placeholder="Nur bei neuer Admin-PIN"><div class="pinNote">Neue Gast-PIN: 8–12 Ziffern · Neue Admin-PIN: 10–12 Ziffern. Nach einer PIN-Änderung werden alle anderen gespeicherten Geräte abgemeldet. Dieses Admin-Gerät bleibt angemeldet.</div><div class="modalActions"><button class="secondaryBtn" data-close="pinsModal">Abbrechen</button><button class="primaryBtn" id="savePinsBtn">Speichern</button></div></div></div>
 
-<div class="login hide" id="fern"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Fernzugriff</h1><p>Zugang zum Broker eintragen (vom Admin). Am einfachsten öffnest du den Einrichtungs-Link, dann ist alles schon ausgefüllt.</p>
-<div class="fernNote" id="fEinrHinweis" style="margin:0 0 8px">Einrichtungs-Link hier einfügen – oder unten von Hand ausfüllen:</div><textarea class="field" id="fEinr" rows="2" placeholder="Einrichtungs-Link einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:13px"></textarea><button class="secondaryBtn" id="fEinfuegen" style="width:100%;margin-bottom:12px">Link aus Zwischenablage einfügen</button>
-<input class="field" id="fHost" placeholder="Broker-Adresse" autocomplete="off" autocapitalize="off">
+<div class="login hide" id="fern"><div class="loginCard"><div class="loginLogo"><svg class="gateIcon" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 29 32 16l22 13v27H10z"/><path d="M18 34h28v22H18z"/><path d="M22 40h20M22 46h20M22 52h20"/></svg></div><h1>Fernzugriff</h1><p>Hier fehlt noch dein Zugang. Kopiere die ganze Nachricht mit dem Link, die du bekommen hast, und tippe dann auf den blauen Knopf.</p>
+<button class="loginBtn" id="fEinfuegen" style="width:100%;margin-bottom:16px">Link aus Zwischenablage einfügen</button><div class="fernNote" id="fEinrHinweis" style="margin:0 0 8px">Oder den Link hier von Hand einsetzen:</div><textarea class="field" id="fEinr" rows="2" placeholder="Einrichtungs-Link einfügen" autocomplete="off" autocapitalize="off" spellcheck="false" style="font-size:13px"></textarea><button class="secondaryBtn" id="fHandBtn" style="width:100%;margin-top:10px">Zugangsdaten von Hand eingeben</button>
+<div id="fHand" class="hide" style="margin-top:12px"><input class="field" id="fHost" placeholder="Broker-Adresse" autocomplete="off" autocapitalize="off">
 <input class="field" id="fUser" placeholder="Broker-Benutzer" autocomplete="username" autocapitalize="off">
 <input class="field" id="fPass" type="password" placeholder="Broker-Passwort" autocomplete="current-password">
 <input class="field" id="fKey" type="password" placeholder="Befehls-Schlüssel" autocomplete="off" autocapitalize="off">
 <input class="field" id="fBase" placeholder="Themen-Basis" autocomplete="off" autocapitalize="off">
-<div class="err" id="fErr"></div><button class="loginBtn" id="fSave">Speichern &amp; verbinden</button>
-<div class="fernNote">Die Daten bleiben nur in diesem Browser. Danach meldest du dich einmal mit deiner Gast- oder Admin-PIN an.</div>
+<button class="loginBtn" id="fSave">Speichern &amp; verbinden</button>
+<div class="fernNote">Die Daten bleiben nur in diesem Browser. Danach meldest du dich einmal mit PIN oder Einmal-Code an.</div>
 <button class="secondaryBtn" id="fLink" style="width:100%">Einrichtungs-Link für ein anderes Gerät</button>
-<textarea class="field" id="fLinkText" rows="3" style="display:none;margin-top:10px;font-size:13px" readonly></textarea>
+<textarea class="field" id="fLinkText" rows="3" style="display:none;margin-top:10px;font-size:13px" readonly></textarea></div>
+<div class="err" id="fErr"></div>
 <button class="secondaryBtn" id="fClose" style="width:100%;margin-top:10px;display:none">Schließen</button>
 </div></div>
 <div class="modal hide" id="rightsEdit"><div class="modalCard"><div class="modalHead"><div class="modalTitle" id="reTitle">Handy</div><button class="closeX" data-close="rightsEdit">×</button></div>
@@ -384,7 +387,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.12-2026-12-30';
+const WEB_VERSION='W1.1.13-2026-12-30';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -412,11 +415,16 @@ function istHomeApp(){return navigator.standalone===true||(window.matchMedia&&ma
 function fernAusLink(){
   const m=location.hash.match(/^#einrichtung=([A-Za-z0-9_-]+)$/);if(!m)return;
   const link=location.origin+location.pathname+location.hash;
-  const c=fernAusText(location.hash);if(c)fernSpeichern(c);
-  if(c&&istAndroidBrowser()){setTimeout(()=>androidAppHinweis(m[1],c),0);return}   // Link bleibt in der Adresse, bis gewaehlt wurde
-  history.replaceState(null,'',location.pathname+location.search);
-  const ios=istIos()&&!istHomeApp();
-  if(c&&ios)setTimeout(()=>iosHomeHinweis(link,c),300);else if(c)setTimeout(()=>codeAusLink(c),0);
+  const c=fernAusText(location.hash),saubern=()=>history.replaceState(null,'',location.pathname+location.search);
+  if(!c){saubern();return}
+  // Das iPhone-Symbol startet jedes Mal mit demselben Link: nach der Anmeldung nicht noch einmal anwenden
+  let alt='';try{alt=localStorage.getItem('villaLink')||''}catch(e){}
+  if(alt===m[1]&&fernLaden()&&identity()){saubern();return}
+  fernSpeichern(c);
+  if(istAndroidBrowser()){setTimeout(()=>androidAppHinweis(m[1],c),0);return}   // Link bleibt in der Adresse, bis gewaehlt wurde
+  const anwenden=()=>{try{localStorage.setItem('villaLink',m[1])}catch(e){}saubern();codeAusLink(c)};
+  if(istIos()&&!istHomeApp()){setTimeout(()=>iosHomeHinweis(link,c,anwenden),300);return}   // Link bleibt fuer "Zum Home-Bildschirm" in der Adresse
+  setTimeout(anwenden,0);
 }
 // Einmal-Code aus dem Link: warten, bis die Villa erreichbar ist, dann genau einmal anmelden
 let linkCodeTimer=null;
@@ -451,15 +459,15 @@ function androidAppHinweis(daten,c){
 }
 // App laeuft schon und bekommt einen neuen Link
 window.addEventListener('hashchange',()=>{const t=location.hash;if(!/^#einrichtung=/.test(t))return;if(istAndroidBrowser()){fernAusLink();return}history.replaceState(null,'',location.pathname+location.search);fernAusEinfuegen(t)});
-function iosHomeHinweis(link,c){
-  const d=document.createElement('div');d.className='modal';d.style.alignItems='center';
-  d.innerHTML='<div class="modalCard" style="padding:20px"><h2 style="margin:0 0 10px">iPhone: Home-Bildschirm</h2>'+
-  '<p style="margin:0 0 10px;line-height:1.45">Der Fernzugriff ist jetzt in Safari eingerichtet. Das Symbol auf dem Home-Bildschirm hat aber einen <b>eigenen Speicher</b> und kennt den Zugang noch nicht.</p>'+
-  '<p style="margin:0 0 14px;line-height:1.45">1. Unten auf <b>Link kopieren</b> tippen.<br>2. Seite über Teilen → „Zum Home-Bildschirm“ hinzufügen (falls noch nicht geschehen).<br>3. Villa Stoddard vom Home-Bildschirm öffnen und dort <b>„Link aus Zwischenablage einfügen“</b> tippen.</p>'+
-  (c&&c.code?'<p style="margin:0 0 14px;line-height:1.45;color:#ffb55a">Dein Einmal-Code gilt nur für eine Anmeldung. Entscheide dich deshalb: Home-Bildschirm <b>oder</b> hier in Safari.</p>':'')+
-  '<button class="loginBtn" id="iosKopie" style="width:100%">Link kopieren</button><button class="secondaryBtn" id="iosOk" style="width:100%;margin-top:10px">'+(c&&c.code?'Hier in Safari anmelden':'Schließen')+'</button></div>';
+function iosHomeHinweis(link,c,anwenden){
+  const d=document.createElement('div'),code=/^\d{10}$/.test(String(c.code||''));d.className='modal';d.style.alignItems='flex-start';d.style.paddingTop='calc(24px + env(safe-area-inset-top))';
+  d.innerHTML='<div class="modalCard" style="padding:20px"><h2 style="margin:0 0 10px">Tor Villa Stoddard</h2>'+
+  '<p style="margin:0 0 14px;line-height:1.5"><b>Als Symbol auf dem Home-Bildschirm</b> (empfohlen):<br>1. In Safari auf <b>Teilen</b> tippen (Quadrat mit Pfeil nach oben).<br>2. <b>„Zum Home-Bildschirm“</b> wählen und hinzufügen.<br>3. Das neue Symbol öffnen. '+(code?'Du wirst dort automatisch angemeldet.':'Dort meldest du dich einmal an.')+'</p>'+
+  '<p style="margin:0 0 14px;line-height:1.45;color:#ffb55a">Gibt es schon ein altes Symbol, lösche es vorher.'+(code?' Dein Einmal-Code gilt nur für eine Anmeldung: Symbol <b>oder</b> Safari.':'')+'</p>'+
+  '<button class="loginBtn" id="iosOk" style="width:100%">Ohne Symbol, hier in Safari</button>'+
+  '<div class="fernNote" style="margin:14px 0 8px">Fragt das Symbol nach dem Einrichtungs-Link? Dann hier kopieren und dort einfügen:</div><button class="secondaryBtn" id="iosKopie" style="width:100%">Link kopieren</button></div>';
   document.body.appendChild(d);
-  d.querySelector('#iosOk').onclick=()=>{d.remove();codeAusLink(c)};
+  d.querySelector('#iosOk').onclick=()=>{d.remove();anwenden()};
   d.querySelector('#iosKopie').onclick=async e=>{let ok=false;try{await navigator.clipboard.writeText(link);ok=true}catch(x){}
     if(!ok){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);t.select();try{ok=document.execCommand('copy')}catch(x){}t.remove()}
     e.target.textContent=ok?'Kopiert ✓':'Kopieren nicht möglich';};
@@ -582,8 +590,10 @@ function fernFormular(zeigen,schliessbar){
   const c=fern||{};
   $('#fHost').value=c.host||FERN_STANDARD_HOST;$('#fUser').value=c.benutzer||'';$('#fPass').value=c.passwort||'';$('#fKey').value=c.schluessel||'';$('#fBase').value=c.basis||'villalabor/tor1';
   setText('#fErr','');$('#fLinkText').style.display='none';$('#fClose').style.display=schliessbar?'block':'none';
+  $('#fHand').classList.toggle('hide',!schliessbar);$('#fHandBtn').classList.toggle('hide',!!schliessbar);
   $('#fern').classList.toggle('hide',!zeigen);
 }
+$('#fHandBtn').onclick=()=>{$('#fHand').classList.remove('hide');$('#fHandBtn').classList.add('hide')};
 function fernFormularLesen(){return{host:$('#fHost').value.trim().replace(/^[a-z]+:\/\//i,'').replace(/[:\/].*$/,''),port:8084,benutzer:$('#fUser').value.trim(),passwort:$('#fPass').value,schluessel:$('#fKey').value.trim(),basis:$('#fBase').value.trim().replace(/\/+$/,'')}}
 $('#fSave').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Bitte alle Felder ausfüllen.');return}fern=c;fernSpeichern(c);$('#fern').classList.add('hide');fernVerbinden()};
 $('#fLink').onclick=()=>{const c=fernFormularLesen();if(!fernVollstaendig(c)){setText('#fErr','Erst alle Felder ausfüllen.');return}const t=$('#fLinkText');t.value=location.origin+location.pathname+'#einrichtung='+textZuB64url(JSON.stringify(c));t.style.display='block';t.focus();t.select()};
@@ -993,7 +1003,7 @@ function codeShareText(c){
 }
 function codeLinkText(c){
   const f=fern||fernLaden(),link=GITHUB_BASIS+'#einrichtung='+textZuB64url(JSON.stringify({...f,code:c.c,codeName:c.name||''}));
-  return (c.name?'Hallo '+c.name+'!\n':'')+'Dein Zugang zum Tor Villa Stoddard. '+codeWann(c)+'.\n\n'+(c.name?'Link öffnen, die Anmeldung läuft von selbst:':'Link öffnen und deinen Namen eingeben:')+'\n'+link+'\n\nEinmal-Code, falls danach gefragt wird: '+c.c+'\nAndroid-App: '+GITHUB_BASIS+'app/VillaStoddard.apk\nDer Link gilt für eine Anmeldung. Bitte nicht weitergeben.';
+  return (c.name?'Hallo '+c.name+'!\n':'')+'Dein Zugang zum Tor Villa Stoddard. '+codeWann(c)+'.\n\n'+(c.name?'Link öffnen, die Anmeldung läuft von selbst:':'Link öffnen und deinen Namen eingeben:')+'\n'+link+'\n\nEinmal-Code, falls danach gefragt wird: '+c.c+'\niPhone: Link in Safari öffnen. Fragt das Symbol auf dem Home-Bildschirm nach einem Link, diese ganze Nachricht kopieren und dort einfügen.\nAndroid-App: '+GITHUB_BASIS+'app/VillaStoddard.apk\nDer Link gilt für eine Anmeldung. Bitte nicht weitergeben.';
 }
 function ncSek(){const h=$('#ncStd').value.trim(),m=$('#ncMin').value.trim();return /^\d{0,4}$/.test(h)&&/^\d{0,2}$/.test(m)&&(h||m)&&Number(m)<60?Number(h)*3600+Number(m)*60:-1}
 function ncZeit(id){const t=new Date($(id).value).getTime();return isNaN(t)?0:Math.floor(t/1000)}
