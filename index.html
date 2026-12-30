@@ -28,16 +28,12 @@ if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel
 .fernBadge{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:99px;background:#0f3852;color:#50b9ff;font-size:12px;font-weight:800;vertical-align:middle}
 #fern{z-index:50}
 /* Rueckmeldung nach dem Schalten */
-#torMeldung{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;color:#fff;background:#0b8f45;animation:tmRein .16s ease-out}
-#torMeldung.fehler{background:#c3202f}#torMeldung.unklar{background:#b35c00}
-#torMeldung.raus{opacity:0;transition:opacity .35s}
-#torMeldung .tmIcon{width:min(46vw,190px);height:min(46vw,190px);border-radius:50%;background:#ffffff26;display:flex;align-items:center;justify-content:center;animation:tmPlopp .38s cubic-bezier(.2,1.6,.4,1)}
-#torMeldung svg{width:62%;height:62%;fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
-#torMeldung .tmTitel{font-size:clamp(34px,11vw,56px);font-weight:900;line-height:1.05}#torMeldung .tmText{font-size:20px;font-weight:650;line-height:1.4;max-width:460px}#torMeldung .tmTipp{font-size:16px;opacity:.85}
-@keyframes tmRein{from{opacity:0}}@keyframes tmPlopp{from{transform:scale(.3)}}
+#torMeldung{margin-top:14px;padding:15px 17px;border-radius:20px;color:#fff;font-size:17px;font-weight:650;line-height:1.4;cursor:pointer}
+#torMeldung.fehler{background:#c3202f}#torMeldung.unklar{background:#b35c00}#torMeldung b{display:block;font-size:19px;font-weight:850}
 .gate.busy{opacity:1!important;animation:gatePuls .7s ease-in-out infinite alternate}@keyframes gatePuls{from{box-shadow:0 0 0 0 var(--accent)}to{box-shadow:0 0 0 7px var(--accent),inset 0 0 60px var(--accent)}}
-.gate.fertig{background:#0b8f45!important;border-color:#3de37b!important;--accent:#fff!important;opacity:1!important}.gate.fertig .gateHint{color:#fff!important;font-weight:850}
-@media(prefers-reduced-motion:reduce){#torMeldung,#torMeldung .tmIcon,.gate.busy{animation:none}.gate.busy{box-shadow:0 0 0 5px var(--accent)}}
+.gate.fertig{background:#0b8f45!important;border-color:#3de37b!important;--accent:#fff!important;opacity:1!important}.gate.fertig .gateHint,.gate.fehler .gateHint,.gate.unklar .gateHint{color:#fff!important;font-weight:850}
+.gate.fehler{background:#c3202f!important;border-color:#ff8a94!important;--accent:#fff!important;opacity:1!important}.gate.unklar{background:#b35c00!important;border-color:#ffb55a!important;--accent:#fff!important;opacity:1!important}
+@media(prefers-reduced-motion:reduce){.gate.busy{animation:none}.gate.busy{box-shadow:0 0 0 5px var(--accent)}}
 .fernNote{color:#7f93a6;font-size:13px;line-height:1.45;margin:4px 2px 12px}
 .rightsRow{border:1px solid #29455b;border-radius:20px;background:#061520;padding:14px 15px;display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
 .rightsName{font-weight:800;font-size:16px}.rightsSub{color:#7f93a6;font-size:13px;margin-top:4px;line-height:1.35}
@@ -311,6 +307,8 @@ function updateGateAvailability(){
     if(hint){
       if(busy)hint.textContent='Wird gesendet …';
       else if(btn.classList.contains('fertig'))hint.textContent='✓ Geschaltet';
+      else if(btn.classList.contains('fehler'))hint.textContent='✕ Nicht geschaltet';
+      else if(btn.classList.contains('unklar'))hint.textContent='? Keine Antwort';
       else if(!online)hint.textContent='Nicht verfügbar';
       else if(!allowed)hint.textContent='Nur Admin';
       else hint.textContent=gate==='zu'?'Antippen zum Schließen':'Antippen zum Öffnen';
@@ -340,18 +338,17 @@ async function autoLogin(){let id=identity();if(!id||loginBusy||!currentEsp)retu
 async function loginChallenge(){let r=await fetch('/login-challenge',{cache:'no-store'}),j={};try{j=await r.json()}catch(e){};j._http=r.status;if(!r.ok||j.status!=='ok')throw new Error(j.message||'Login-Challenge nicht verfügbar');return j}
 async function manualLogin(){let pin=$('#pin').value.trim(),name=$('#deviceName').value.trim();if(name.length<2&&!/^\d{10}$/.test(pin)){setText('#loginErr','Bitte deinen Namen eingeben.');return}if(!/^\d{4,12}$/.test(pin)){setText('#loginErr','Bitte eine gültige numerische PIN eingeben.');return}setText('#loginErr','');$('#loginBtn').disabled=true;let id=identity();if(!id)id={deviceId:randomHex(16),secret:randomHex(32),name};else id.name=name;try{let c=await loginChallenge(),pinKey=sha(pin),ver=String(c.pin_version),wrapKey=hmac(pinKey,'device-secret-wrap|'+c.challenge+'|'+id.deviceId+'|'+ver),wrapped=xorHex(id.secret,wrapKey),canonical='pin-login-v2|'+c.challenge+'|'+id.deviceId+'|'+wrapped+'|'+ver,proof=hmac(pinKey,canonical),neu=!identity(),j;if(neu)saveIdentity(id);j=await post('/login',{challenge:c.challenge,pin_version:ver,proof,wrapped_secret:wrapped,device_id:id.deviceId,device_name:name});if(j._http===504&&await autoLogin()){$('#pin').value='';return}if(j.name)id.name=j.name;if(j.status!=='ok'){if(neu&&!j.blocked&&j._http!==504)localStorage.removeItem('villaLaborWebIdentity');if(j.blocked)saveIdentity(id);throw new Error(j.pending?'Angemeldet – wartet auf Freigabe durch den Admin. Danach öffnet sich die Seite automatisch.':j.blocked?sperrText(j):pin.length===10&&j.message==='Falsche PIN'?'Dieser Einmal-Code ist ungültig oder schon benutzt.':(j.message||'Anmeldung fehlgeschlagen'))}saveIdentity(id);token=j.token;role=j.role;authEsp=currentEsp;applyRole();setText('#settingsName',id.name);$('#deviceName').value=id.name||'';$('#login').classList.add('hide');$('#pin').value=''}catch(e){setText('#loginErr',e.message||'Keine Verbindung zur Villa.')}finally{$('#loginBtn').disabled=false}}
 async function ensureAuth(){if(token&&authEsp===currentEsp)return true;return await autoLogin()}
-// Grosse Rueckmeldung: art = ok | fehler | unklar
-let tmTimer=null;
-function torMeldung(art,gate,text){
-  clearTimeout(tmTimer);const alt=$('#torMeldung');if(alt)alt.remove();
-  const d=document.createElement('div'),auf=gate==='auf';d.id='torMeldung';d.className=art==='ok'?'kurz':art;d.setAttribute('role','alert');
-  const bild=art==='ok'?'<path d="M14 34 27 47 51 19"/>':art==='fehler'?'<path d="M18 18 46 46M46 18 18 46"/>':'<path d="M22 24a10 10 0 1 1 14 9c-3 2-4 4-4 7M32 51v.5"/>';
-  d.innerHTML='<div class="tmIcon"><svg viewBox="0 0 64 64" aria-hidden="true">'+bild+'</svg></div><div class="tmTitel">'+(auf?'AUF':'ZU')+'<br>'+(art==='ok'?'GESCHALTET':art==='fehler'?'NICHT GESCHALTET':'KEINE ANTWORT')+'</div>'+(text?'<div class="tmText">'+esc(text)+'</div>':'')+(art==='ok'?'':'<div class="tmTipp">Zum Schließen antippen</div>');
-  document.body.appendChild(d);
-  const weg=()=>{d.classList.add('raus');setTimeout(()=>d.remove(),350)};
-  d.onclick=weg;if(art==='ok')tmTimer=setTimeout(weg,1500);   // liegt ueber den Knoepfen: Antippen schliesst nur
+// Rueckmeldung am Knopf (art = fertig | fehler | unklar), Grund bei Fehlern als Hinweis unter den Knoepfen
+function torMeldungWeg(){const d=$('#torMeldung');if(d)d.remove()}
+function torMeldung(btn,art,text){
+  torMeldungWeg();btn.classList.remove('busy','fertig','fehler','unklar');btn.classList.add(art);
+  clearTimeout(btn.fertigTimer);btn.fertigTimer=setTimeout(()=>{btn.classList.remove(art);updateGateAvailability()},4000);
+  if(!text)return;
+  const d=document.createElement('div');d.id='torMeldung';d.className=art;d.setAttribute('role','alert');
+  d.innerHTML='<b>'+(btn.dataset.gate==='auf'?'AUF':'ZU')+(art==='fehler'?' – nicht geschaltet':' – keine Antwort')+'</b>'+esc(text);
+  d.onclick=torMeldungWeg;btn.closest('.grid').after(d);
 }
-async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;btn.classList.remove('fertig');btn.classList.add('busy');updateGateAvailability();let http=0;try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});http=j._http;if(j._http===401){btn.dataset.busy='0';btn.disabled=false;token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');btn.classList.remove('busy');btn.classList.add('fertig');torMeldung('ok',gate);if(window.bedRueckmeldung)bedRueckmeldung(350);clearTimeout(btn.fertigTimer);btn.fertigTimer=setTimeout(()=>{btn.classList.remove('fertig');updateGateAvailability()},4000)}catch(e){btn.classList.remove('busy');const unklar=!http||http===502||http===504;torMeldung(unklar?'unklar':'fehler',gate,unklar?'Vielleicht wurde trotzdem geschaltet. Bitte am Tor nachsehen, bevor du noch einmal drückst.':(e.message||'Tor konnte nicht geschaltet werden.'));if(window.bedRueckmeldung)[0,300,600].forEach(t=>setTimeout(()=>bedRueckmeldung(150),t))}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
+async function trigger(btn){if(btn.disabled)return;if(!(await ensureAuth()))return;let gate=btn.dataset.gate,cmd=String(Date.now()*1000+Math.floor(Math.random()*900+100)),nonce=randomHex(16),sig=hmac(identity().secret,'trigger|'+token+'|'+gate+'|'+cmd+'|'+nonce);btn.dataset.busy='1';btn.disabled=true;torMeldungWeg();clearTimeout(btn.fertigTimer);btn.classList.remove('fertig','fehler','unklar');btn.classList.add('busy');updateGateAvailability();let http=0;try{let j=await post('/trigger',{token,gate,command_id:cmd,nonce,signature:sig});http=j._http;if(j._http===401){btn.dataset.busy='0';btn.disabled=false;token='';authEsp=0;if(await autoLogin())return trigger(btn)}if(j.status!=='ok')throw new Error(j.message||'Befehl fehlgeschlagen');torMeldung(btn,'fertig');if(window.bedRueckmeldung)bedRueckmeldung(350);}catch(e){const unklar=!http||http===502||http===504;torMeldung(btn,unklar?'unklar':'fehler',unklar?'Vielleicht wurde trotzdem geschaltet. Bitte am Tor nachsehen, bevor du noch einmal drückst.':(e.message||'Tor konnte nicht geschaltet werden.'));if(window.bedRueckmeldung)[0,300,600].forEach(t=>setTimeout(()=>bedRueckmeldung(150),t))}finally{btn.dataset.busy='0';btn.classList.remove('busy');updateGateAvailability()}}
 function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function switchEsp(target){
   target=Number(target);
@@ -411,7 +408,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.15-2026-12-30';
+const WEB_VERSION='W1.1.16-2026-12-30';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
