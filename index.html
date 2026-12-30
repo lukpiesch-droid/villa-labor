@@ -150,7 +150,7 @@ if(!(/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel
 <div class="modalActions"><button class="secondaryBtn" id="updGwNeustart">Gateway neu starten</button></div>
 <div class="winBox"><div class="winTitle">Datei wählen (.bin) – nur Villa, nur im WLAN der Villa</div><input class="field" type="file" id="updDatei" accept=".bin"><button class="secondaryBtn" id="updDateiBtn" style="width:100%">Datei auf die Villa spielen</button><div class="fernNote" id="updDateiStatus"></div></div>
 <div class="fernNote">Gateway: ca. 1 Minute. Villa: ca. 3–10 Minuten (Funk). Tor in dieser Zeit nicht benutzen.</div></div></div>
-<div class="modal hide" id="histModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auf/Zu-Verlauf</div><button class="closeX" data-close="histModal">×</button></div><div class="modalText">Die letzten 30 Tor-Befehle, neueste oben.</div>
+<div class="modal hide" id="histModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Auf/Zu-Verlauf</div><button class="closeX" data-close="histModal">×</button></div><div class="modalText" id="histText">Neueste oben.</div>
 <div id="histListe" style="max-height:55vh;overflow-y:auto;margin-top:8px"><div class="modalText">Lade …</div></div>
 <div class="modalActions"><button class="secondaryBtn" id="histNeu">Aktualisieren</button><button class="primaryBtn" data-close="histModal">Schließen</button></div></div></div>
 <div class="modal hide" id="logModal"><div class="modalCard"><div class="modalHead"><div class="modalTitle">Meldungen</div><button class="closeX" data-close="logModal">×</button></div><div class="modalText">Die letzten 20 Ereignisse des Gateways, neueste oben. Meldungen aus der Zeit ohne Broker kommen an, sobald das Gateway wieder verbunden ist.</div>
@@ -387,7 +387,7 @@ let id=identity();if(id){$('#deviceName').value=id.name||'';setText('#settingsNa
 // =====================================================================
 const FERN_SPEICHER='villaLabor.fernzugriff.v1';
 const GITHUB_BASIS='https://lukpiesch-droid.github.io/villa-labor/';
-const WEB_VERSION='W1.1.13-2026-12-30';
+const WEB_VERSION='W1.1.14-2026-12-30';
 const FERN_ALT='villaLabor.alt.v1';
 const FERN_STANDARD_HOST='c4b17aa1.aka.eu-central-1.emqxsl.com';
 const FERN_STATUS_MS=15000;
@@ -736,15 +736,17 @@ $('#updVillaBtn').onclick=()=>updBefehl('villa');
 updListeLaden();
 
 // ---------- Auf/Zu-Verlauf (nur Admin, Villa ab V1.0.3) ----------
-async function verlaufLaden(){
-  const l=$('#histListe');
+let histAb=0;
+async function verlaufLaden(mehr){
+  const l=$('#histListe'),knopf=$('#histMehr');mehr=mehr===true;
   if(role!=='admin'||!(await ensureAuth()))return;
-  l.innerHTML='<div class="modalText">Lade …</div>';
+  if(mehr){if(knopf){knopf.disabled=true;knopf.textContent='Lade …'}}else{histAb=0;l.innerHTML='<div class="modalText">Lade …</div>'}
   const id=identity(),nonce=randomHex(16),sig=hmac(id.secret,'list-history|'+token+'|'+nonce);
-  let j;try{j=await post('/list-history',{token,nonce,signature:sig})}catch(e){j={status:'error',message:String(e&&e.message||e)}}
+  let j;try{j=await post('/list-history',{token,nonce,signature:sig,ab:String(histAb)})}catch(e){j={status:'error',message:String(e&&e.message||e)}}
+  if(j.status!=='ok'&&mehr){alert(j.message||'Verlauf konnte nicht geladen werden');if(knopf){knopf.disabled=false;knopf.textContent='Ältere anzeigen'}return}
   if(j.status!=='ok'){l.innerHTML='';const d=document.createElement('div');d.className='modalText';d.textContent=(j._http===404||j._http===403&&/gesperrt/.test(j.message||''))?'Die Villa braucht dafür Firmware V1.0.3.':(j.message||'Verlauf konnte nicht geladen werden');l.appendChild(d);return}
-  const liste=j.eintraege||[];l.innerHTML='';
-  if(!liste.length){l.innerHTML='<div class="modalText">Noch keine Tor-Befehle gespeichert.</div>';return}
+  const liste=j.eintraege||[];if(mehr){if(knopf)knopf.remove()}else l.innerHTML='';
+  if(!liste.length){if(!mehr)l.innerHTML='<div class="modalText">Noch keine Tor-Befehle gespeichert.</div>';return}
   for(const e of liste){
     const z=document.createElement('div');z.style.cssText='display:flex;gap:12px;align-items:center;padding:9px 2px;border-bottom:1px solid #23394c';
     const p=document.createElement('div');const auf=e.a==='auf';p.textContent=auf?'↑':'↓';p.style.cssText='font-size:22px;font-weight:800;width:22px;text-align:center;color:'+(auf?'var(--green)':'#ff6b78');
@@ -754,9 +756,12 @@ async function verlaufLaden(){
     let zeit='Uhrzeit unbekannt';if(e.t>0){const d=new Date(e.t*1000);zeit=d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})+' '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}
     k.textContent=zeit+' · über '+e.w;
     r.appendChild(n);r.appendChild(k);z.appendChild(p);z.appendChild(r);l.appendChild(z)}
+  histAb+=liste.length;
+  setText('#histText',j.gesamt?histAb+' von '+j.gesamt+' Einträgen, neueste oben. Gespeichert werden die letzten 1000.':'Die letzten '+liste.length+' Tor-Befehle, neueste oben.');
+  if(j.gesamt>histAb){const b=document.createElement('button');b.id='histMehr';b.className='secondaryBtn';b.style.cssText='width:100%;margin-top:12px';b.textContent='Ältere anzeigen';b.onclick=()=>verlaufLaden(true);l.appendChild(b)}
 }
 $('#histBtn').onclick=()=>{$('#histModal').classList.remove('hide');verlaufLaden()};
-$('#histNeu').onclick=verlaufLaden;
+$('#histNeu').onclick=()=>verlaufLaden();
 
 // ---------- Meldungen des Gateways (nur Admin) ----------
 let meldungen=[];
@@ -937,12 +942,19 @@ $('#autoAufBtn').onclick=()=>{oeffnen('devicesModal');loadDevices()};
 async function loadDevices(){
   if(role!=='admin'||!(await ensureAuth()))return;
   const box=$('#deviceList');box.innerHTML='<div class="modalText">Lade Geräte …</div>';
-  const j=await adminPost('/list-devices','list-devices',{});
+  // Villa ab V1.2.0 liefert 20 Geraete je Abruf
+  const j=await adminPost('/list-devices','list-devices',{ab:'0'});
+  for(let ab=Number(j.weiter);j.status==='ok'&&ab>0;){
+    box.innerHTML='<div class="modalText">Lade Geräte … '+j.devices.length+' von '+(j.count||'?')+'</div>';
+    const n=await adminPost('/list-devices','list-devices',{ab:String(ab)});
+    if(n.status!=='ok'||!Array.isArray(n.devices)){box.innerHTML='<div class="modalText">'+esc(n.message||'Geräteliste unvollständig')+' – bitte noch einmal öffnen.</div>';return}
+    j.devices.push(...n.devices);ab=Number(n.weiter)>ab?Number(n.weiter):-1;
+  }
   if(j.status!=='ok'){box.innerHTML='<div class="modalText">'+esc(j.message||'Fehler beim Laden')+'</div>';return}
   setText('#settingsDeviceCount',String(j.count||0));
   const w=(j.devices||[]).filter(d=>d.wartet).length;setText('#wartenHinweis',w?' · '+w+' warten auf Freigabe':'');
   if(!j.devices||!j.devices.length){box.innerHTML='<div class="modalText">Keine Geräte gespeichert.</div>';return}
-  setText('#rightsClock',j.time_valid?'Uhr der Villa: '+(j.clock||'–'):'Achtung: Uhr der Villa noch nicht gestellt – Zeiten gelten erst danach.');
+  setText('#rightsClock',(j.capacity?j.devices.length+' von '+j.capacity+' Plätzen belegt · ':'')+(j.time_valid?'Uhr der Villa: '+(j.clock||'–'):'Achtung: Uhr der Villa noch nicht gestellt – Zeiten gelten erst danach.'));
   const jetzt=j.jetzt||Date.now()/1000;
   box.innerHTML=j.devices.map((d,i)=>'<div class="deviceRow" data-id="'+esc(d.id)+'" data-name="'+esc(d.name||'')+'"><div class="deviceRole">'+(d.role==='admin'?'ADMIN':'BENUTZER')+(d.current?' · DIESES GERÄT':'')+(d.wartet?' · <span style="color:#ffb55a">WARTET AUF FREIGABE</span>':'')+(d.gesperrt?' · <span style="color:#ff7581">GESPERRT</span>':'')+(d.ablauf&&d.ablauf<jetzt?' · <span style="color:#ff7581">ABGELAUFEN</span>':'')+'</div>'+
     '<div class="geraetName">'+esc(d.name||'Handy')+'</div><div class="codeWann">'+esc(rechteKurz(d,jetzt))+'</div>'+
