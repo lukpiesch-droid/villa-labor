@@ -1,7 +1,7 @@
 // Villa Stoddard: Seite sofort aus dem Zwischenspeicher zeigen (sonst blieb sie am iPhone weiss,
 // wenn das Netz beim Oeffnen noch nicht bereit war) und im Hintergrund erneuern.
 // firmware/ und app/ werden NIE zwischengespeichert.
-const VORSILBE = 'villa-labor|', CACHE = VORSILBE + 'W1.1.9';
+const VORSILBE = 'villa-labor|', CACHE = VORSILBE + 'W1.1.10';
 const DATEIEN = ['./', 'manifest.webmanifest', 'mqtt.min.js', 'qrcode.min.js'];
 self.addEventListener('install', e => e.waitUntil((async () => {
   const c = await caches.open(CACHE);
